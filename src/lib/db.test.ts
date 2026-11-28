@@ -158,6 +158,35 @@ test('migrates v3 playlists with the readonly flag', async () => {
   expect(migrated?.readonly).toBe(false);
 });
 
+test('migrates v4 playlists with item start offsets', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 4, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  const legacyItems = validPlaylistLocal.items.map((item) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { startOffsetMs, ...legacyItem } = item;
+    return legacyItem;
+  });
+  const legacyPlaylist = {
+    ...validPlaylistLocal,
+    items: legacyItems,
+    queue: legacyItems
+  };
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+  expect(migrated?.items.map((item) => item.startOffsetMs)).toEqual(
+    validPlaylistLocal.items.map(() => null)
+  );
+  expect(migrated?.queue.some((item) => 'startOffsetMs' in item)).toBe(false);
+});
+
 test('persists records and supports indexed lookups', async () => {
   const db = await openTestDatabase();
 

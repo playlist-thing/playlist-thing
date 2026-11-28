@@ -92,6 +92,14 @@ test('changing item content changes the fingerprint', async () => {
   expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
 });
 
+test('changing an item start offset changes the fingerprint', async () => {
+  const changed = {
+    ...validPlaylist,
+    items: [{ ...validSong, startOffsetMs: 1500 }]
+  };
+  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+});
+
 test('changing the queue changes the fingerprint', async () => {
   const changed = { ...validPlaylist, queue: [validSong] };
   expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));

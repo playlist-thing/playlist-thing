@@ -46,7 +46,7 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 5;
 
 export async function openDatabase() {
   const db = await openDB<DBv1>(DATABASE_NAME, DATABASE_VERSION, {
@@ -139,6 +139,27 @@ export async function openDatabase() {
           await cursor.update({
             ...playlist,
             readonly: playlist.readonly ?? false
+          });
+
+          cursor = await cursor.continue();
+        }
+      }
+
+      if (oldVersion < 5) {
+        // Add the playback start offset to existing playlist items, but not
+        // to queued items.
+        const playlists = transaction.objectStore('playlists');
+        let cursor = await playlists.openCursor();
+
+        while (cursor) {
+          const playlist = cursor.value;
+
+          await cursor.update({
+            ...playlist,
+            items: playlist.items.map((item) => ({
+              ...item,
+              startOffsetMs: item.startOffsetMs ?? null
+            }))
           });
 
           cursor = await cursor.continue();

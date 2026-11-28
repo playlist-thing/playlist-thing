@@ -23,6 +23,7 @@ export const validSong: PlaylistItem = {
   seconds: 240,
   internalNotes: 'Great track',
   publicNotes: '',
+  startOffsetMs: null,
   tag: 'Song',
   content: validSongMetadata
 };
@@ -32,6 +33,7 @@ export const validAirBreak: PlaylistItem = {
   seconds: 90,
   internalNotes: '',
   publicNotes: '',
+  startOffsetMs: null,
   tag: 'AirBreak'
 };
 

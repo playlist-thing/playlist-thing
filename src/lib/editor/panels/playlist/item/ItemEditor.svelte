@@ -51,6 +51,7 @@
       seconds: item.seconds,
       internalNotes: item.internalNotes,
       publicNotes: item.publicNotes,
+      startOffsetMs: item.startOffsetMs,
 
       tag: 'AirBreakWithBackgroundMusic',
       content: emptySongMetadata
@@ -63,6 +64,7 @@
       seconds: item.seconds,
       internalNotes: item.internalNotes,
       publicNotes: item.publicNotes,
+      startOffsetMs: item.startOffsetMs,
 
       tag: 'AirBreak'
     };

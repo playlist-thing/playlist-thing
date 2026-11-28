@@ -62,7 +62,8 @@
         id: item.id,
         seconds: item.seconds,
         internalNotes: item.internalNotes,
-        publicNotes: item.publicNotes
+        publicNotes: item.publicNotes,
+        startOffsetMs: item.startOffsetMs
       };
     }
     showMenu = false;

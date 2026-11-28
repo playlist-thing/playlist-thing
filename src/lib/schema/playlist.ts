@@ -4,7 +4,11 @@ const BasePlaylistItemSchema = z.object({
   id: z.number(),
   seconds: z.number(),
   internalNotes: z.string(),
-  publicNotes: z.string()
+  publicNotes: z.string(),
+
+  // playback start offset within the item, in milliseconds; only meaningful
+  // for items in a playlist's `items`, not its `queue`
+  startOffsetMs: z.number().nullable().default(null)
 });
 
 export const SongMetadataSchema = z.object({
@@ -71,6 +75,7 @@ export const emptySong: PlaylistItem = {
   seconds: 0,
   internalNotes: '',
   publicNotes: '',
+  startOffsetMs: null,
 
   tag: 'Song',
   content: emptySongMetadata
@@ -81,6 +86,7 @@ export const emptyAirBreak: PlaylistItem = {
   seconds: 90,
   internalNotes: '',
   publicNotes: '',
+  startOffsetMs: null,
 
   tag: 'AirBreak'
 };

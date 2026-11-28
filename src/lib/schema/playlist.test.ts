@@ -22,6 +22,20 @@ test('valid airbreak playlist item passes validation', () => {
   expect(PlaylistItemSchema.safeParse(validAirBreak).success).toBe(true);
 });
 
+test('playlist item start offset accepts a number', () => {
+  expect(PlaylistItemSchema.safeParse({ ...validSong, startOffsetMs: 1500 }).success).toBe(true);
+});
+
+test('playlist item start offset defaults to null', () => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { startOffsetMs, ...itemWithoutOffset } = validSong;
+  expect(PlaylistItemSchema.parse(itemWithoutOffset).startOffsetMs).toBeNull();
+});
+
+test('playlist item start offset rejects a non-number', () => {
+  expect(PlaylistItemSchema.safeParse({ ...validSong, startOffsetMs: '1500' }).success).toBe(false);
+});
+
 test('valid playlist passes validation', () => {
   expect(PlaylistSchema.safeParse(validPlaylist).success).toBe(true);
 });
