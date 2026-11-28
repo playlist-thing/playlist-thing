@@ -49,7 +49,7 @@
   function addBackgroundMusic() {
     item = {
       id: item.id,
-      seconds: item.seconds,
+      durationMs: item.durationMs,
       internalNotes: item.internalNotes,
       publicNotes: item.publicNotes,
       startOffsetMs: item.startOffsetMs,
@@ -62,7 +62,7 @@
   function removeBackgroundMusic() {
     item = {
       id: item.id,
-      seconds: item.seconds,
+      durationMs: item.durationMs,
       internalNotes: item.internalNotes,
       publicNotes: item.publicNotes,
       startOffsetMs: item.startOffsetMs,
@@ -179,9 +179,10 @@
         <label class="label" for={`duration-${componentId}`}>Duration</label>
         <DurationInput
           id={`duration-${componentId}`}
-          value={item.seconds}
+          value={item.durationMs}
+          withMilliseconds
           disabled={readonly}
-          onNewValue={(seconds) => (item.seconds = seconds)}
+          onNewValue={(durationMs) => (item.durationMs = durationMs)}
         />
       </div>
 
@@ -519,7 +520,7 @@
 
   .core .field.duration {
     flex: 0 0 auto;
-    width: 100px;
+    width: 150px;
   }
 
   .core .field.start-offset {

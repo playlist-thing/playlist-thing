@@ -214,7 +214,7 @@
   }
 
   async function addAirBreak() {
-    const airBreak = { ...emptyAirBreak, seconds: $airBreakDurationSeconds };
+    const airBreak = { ...emptyAirBreak, durationMs: $airBreakDurationSeconds * 1000 };
     await addItemsToQueue([airBreak]);
   }
 

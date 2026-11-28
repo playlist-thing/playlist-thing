@@ -167,8 +167,8 @@ test('migrates v4 playlists with item start offsets', async () => {
 
   const legacyItems = validPlaylistLocal.items.map((item) => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { startOffsetMs, ...legacyItem } = item;
-    return legacyItem;
+    const { startOffsetMs, durationMs, ...legacyItem } = item;
+    return { ...legacyItem, seconds: durationMs / 1000 };
   });
   const legacyPlaylist = {
     ...validPlaylistLocal,
@@ -185,6 +185,38 @@ test('migrates v4 playlists with item start offsets', async () => {
     validPlaylistLocal.items.map(() => null)
   );
   expect(migrated?.queue.some((item) => 'startOffsetMs' in item)).toBe(false);
+});
+
+test('migrates v5 playlists from seconds to durationMs', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 5, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  const legacyItems = validPlaylistLocal.items.map((item) => {
+    const { durationMs, ...legacyItem } = item;
+    return { ...legacyItem, seconds: durationMs / 1000 };
+  });
+  const legacyPlaylist = {
+    ...validPlaylistLocal,
+    items: legacyItems,
+    queue: legacyItems
+  };
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+  expect(migrated?.items.map((item) => item.durationMs)).toEqual(
+    validPlaylistLocal.items.map((item) => item.durationMs)
+  );
+  expect(migrated?.queue.map((item) => item.durationMs)).toEqual(
+    validPlaylistLocal.items.map((item) => item.durationMs)
+  );
+  expect(migrated?.items.some((item) => 'seconds' in item)).toBe(false);
+  expect(migrated?.queue.some((item) => 'seconds' in item)).toBe(false);
 });
 
 test('persists records and supports indexed lookups', async () => {

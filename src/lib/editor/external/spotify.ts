@@ -37,7 +37,7 @@ export async function fetchSpotifyMetadata(spotifyTrackId: string): Promise<Song
   const artist = json.artists.map((x: any) => x.name).join(', ');
   const title = json.name;
   const album = json.album.name;
-  const seconds = Math.ceil(json.duration_ms / 1000);
+  const durationMs = json.duration_ms;
   const released = json.album.release_date;
 
   const content: SongMetadata = {
@@ -52,5 +52,5 @@ export async function fetchSpotifyMetadata(spotifyTrackId: string): Promise<Song
     }
   };
 
-  return { seconds, content };
+  return { durationMs, content };
 }

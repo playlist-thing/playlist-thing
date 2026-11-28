@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const BasePlaylistItemSchema = z.object({
   id: z.number(),
-  seconds: z.number(),
+  durationMs: z.number(),
   internalNotes: z.string(),
   publicNotes: z.string(),
 
@@ -49,14 +49,14 @@ export const PlaylistItemSchema = z.discriminatedUnion('tag', [
 export type PlaylistItem = z.infer<typeof PlaylistItemSchema>;
 
 export type SongDetails = {
-  seconds: number;
+  durationMs: number;
   content: SongMetadata;
 };
 
 export type SongWithDetails = Extract<PlaylistItem, { content: SongMetadata }>;
 
 export function applySongDetails(item: SongWithDetails, details: SongDetails) {
-  item.seconds = details.seconds;
+  item.durationMs = details.durationMs;
   item.content = details.content;
 }
 
@@ -72,7 +72,7 @@ export const emptySongMetadata: SongMetadata = {
 
 export const emptySong: PlaylistItem = {
   id: 0,
-  seconds: 0,
+  durationMs: 0,
   internalNotes: '',
   publicNotes: '',
   startOffsetMs: null,
@@ -83,7 +83,7 @@ export const emptySong: PlaylistItem = {
 
 export const emptyAirBreak: PlaylistItem = {
   id: 0,
-  seconds: 90,
+  durationMs: 90_000,
   internalNotes: '',
   publicNotes: '',
   startOffsetMs: null,

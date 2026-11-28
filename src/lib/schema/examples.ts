@@ -20,7 +20,7 @@ export const validSongMetadata: SongMetadata = {
 
 export const validSong: PlaylistItem = {
   id: 1,
-  seconds: 240,
+  durationMs: 240_000,
   internalNotes: 'Great track',
   publicNotes: '',
   startOffsetMs: null,
@@ -30,7 +30,7 @@ export const validSong: PlaylistItem = {
 
 export const validAirBreak: PlaylistItem = {
   id: 2,
-  seconds: 90,
+  durationMs: 90_000,
   internalNotes: '',
   publicNotes: '',
   startOffsetMs: null,

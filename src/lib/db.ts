@@ -46,7 +46,7 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 5;
+export const DATABASE_VERSION = 6;
 
 export async function openDatabase() {
   const db = await openDB<DBv1>(DATABASE_NAME, DATABASE_VERSION, {
@@ -160,6 +160,36 @@ export async function openDatabase() {
               ...item,
               startOffsetMs: item.startOffsetMs ?? null
             }))
+          });
+
+          cursor = await cursor.continue();
+        }
+      }
+
+      if (oldVersion < 6) {
+        // Item durations moved from whole seconds to milliseconds.
+        const playlists = transaction.objectStore('playlists');
+        let cursor = await playlists.openCursor();
+
+        while (cursor) {
+          const playlist = cursor.value;
+
+          const migrateItems = <T extends { durationMs?: number; seconds?: number }>(items: T[]) =>
+            items.map((item) => {
+              const migrated = {
+                ...item,
+                durationMs: item.durationMs ?? (item.seconds ?? 0) * 1000
+              };
+
+              delete (migrated as { seconds?: number }).seconds;
+
+              return migrated;
+            });
+
+          await cursor.update({
+            ...playlist,
+            items: migrateItems(playlist.items),
+            queue: migrateItems(playlist.queue)
           });
 
           cursor = await cursor.continue();

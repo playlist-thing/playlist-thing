@@ -2,11 +2,11 @@ import type { PlaylistItem } from '#lib/schema/playlist.js';
 
 function calculateBeginsAt(items: PlaylistItem[]) {
   const result: number[] = [];
-  let sum = 0;
+  let sumMs = 0;
 
   for (const item of items) {
-    result.push(sum);
-    sum += item.seconds;
+    result.push(Math.ceil(sumMs / 1000));
+    sumMs += item.durationMs;
   }
 
   return result;
@@ -14,12 +14,12 @@ function calculateBeginsAt(items: PlaylistItem[]) {
 
 function calculateTimeUntilEnd(items: PlaylistItem[]) {
   const result: number[] = [];
-  let sum = 0;
+  let sumMs = 0;
 
   for (let i = items.length; i > 0; i--) {
     const item = items[i - 1];
-    sum += item.seconds;
-    result.push(sum);
+    sumMs += item.durationMs;
+    result.push(Math.ceil(sumMs / 1000));
   }
 
   return result.reverse();
@@ -34,7 +34,7 @@ export enum TimeInfoMode {
 export function calculateTimeInfo(items: PlaylistItem[], mode: TimeInfoMode): number[] {
   switch (mode) {
     case TimeInfoMode.Duration:
-      return items.map((item) => item.seconds);
+      return items.map((item) => Math.ceil(item.durationMs / 1000));
     case TimeInfoMode.BeginsAt:
       return calculateBeginsAt(items);
     case TimeInfoMode.TimeUntilEnd:
@@ -43,7 +43,7 @@ export function calculateTimeInfo(items: PlaylistItem[], mode: TimeInfoMode): nu
 }
 
 export const calculateTotalDuration = (items: PlaylistItem[]) =>
-  items.reduce((sum, item) => sum + item.seconds, 0);
+  Math.ceil(items.reduce((sumMs, item) => sumMs + item.durationMs, 0) / 1000);
 
 export const calculateTotalDurationSongsOnly = (items: PlaylistItem[]) =>
   calculateTotalDuration(items.filter((item) => item.tag === 'Song'));

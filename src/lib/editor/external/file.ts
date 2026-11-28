@@ -8,7 +8,7 @@ export async function fetchFileMetadata(file: File): Promise<SongDetails> {
     skipCovers: true
   });
 
-  const seconds = Math.ceil(metadata.format.duration ? metadata.format.duration : 0);
+  const durationMs = Math.round((metadata.format.duration ?? 0) * 1000);
   const artist = metadata.common.artist;
   const title = metadata.common.title;
   const album = metadata.common.album;
@@ -25,5 +25,5 @@ export async function fetchFileMetadata(file: File): Promise<SongDetails> {
     }
   };
 
-  return { seconds, content };
+  return { durationMs, content };
 }

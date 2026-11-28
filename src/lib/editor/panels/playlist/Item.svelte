@@ -60,7 +60,7 @@
       item = {
         ...emptySong,
         id: item.id,
-        seconds: item.seconds,
+        durationMs: item.durationMs,
         internalNotes: item.internalNotes,
         publicNotes: item.publicNotes,
         startOffsetMs: item.startOffsetMs
@@ -165,7 +165,7 @@
       {/if}
 
       <div class="time-info">
-        <div class={{ 'duration-warning': item.seconds === 0 }}>
+        <div class={{ 'duration-warning': item.durationMs === 0 }}>
           {formatDuration(timeInfo)}
         </div>
       </div>

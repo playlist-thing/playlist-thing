@@ -5,15 +5,23 @@
   interface Props extends HTMLInputAttributes {
     value: number;
     onNewValue: (newValue: number) => void;
+    withMilliseconds?: boolean;
   }
 
-  let { value, onNewValue, ...rest }: Props = $props();
+  let { value, onNewValue, withMilliseconds = false, ...rest }: Props = $props();
 
   let durationInputElement: HTMLInputElement;
 
   function inputDuration() {
     const raw = durationInputElement.value;
-    const newValue = parseDuration(raw);
+    const newValue = withMilliseconds ? parseDuration(raw, true) : parseDuration(raw, false);
+
+    if (newValue === undefined || newValue === null) {
+      durationInputElement.value = formatDuration(value, withMilliseconds);
+      return;
+    }
+
+    durationInputElement.value = formatDuration(newValue, withMilliseconds);
     onNewValue(newValue);
   }
 </script>
@@ -22,7 +30,7 @@
   class="input-text"
   type="text"
   bind:this={durationInputElement}
-  value={formatDuration(value)}
+  value={formatDuration(value, withMilliseconds)}
   onfocusout={inputDuration}
   {...rest}
 />

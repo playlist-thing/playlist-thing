@@ -76,7 +76,7 @@ test('currentlyBroadcasting is false before and after the broadcast window', () 
 test('invalid playlist item tag fails validation', () => {
   const invalidItem = {
     id: 1,
-    seconds: 90,
+    durationMs: 90_000,
     internalNotes: '',
     publicNotes: '',
     tag: 'InvalidTag'

@@ -87,7 +87,7 @@ test('reordering items changes the fingerprint', async () => {
 test('changing item content changes the fingerprint', async () => {
   const changed = {
     ...validPlaylist,
-    items: [{ ...validSong, seconds: validSong.seconds + 1 }]
+    items: [{ ...validSong, durationMs: validSong.durationMs + 1 }]
   };
   expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
 });
