@@ -13,7 +13,7 @@
   import { calculateTimeInfo, TimeInfoMode } from '#lib/timeInfo.js';
   import { displaySizeMedium, readonlyDrag, withFreshIds } from '#lib/editor/state.svelte.js';
   import { calculateTotalDuration, calculateTotalDurationSongsOnly } from '#lib/timeInfo.js';
-  import { formatSeconds } from '#lib/format.js';
+  import { formatDuration } from '#lib/format.js';
 
   interface Props {
     name: 'Playlist' | 'Queue';
@@ -236,8 +236,8 @@
     </div>
 
     <div>
-      Total duration: {formatSeconds(totalDuration)}
-      Songs only: {formatSeconds(totalDurationSongsOnly)}
+      Total duration: {formatDuration(totalDuration)}
+      Songs only: {formatDuration(totalDurationSongsOnly)}
     </div>
   </div>
 {/if}

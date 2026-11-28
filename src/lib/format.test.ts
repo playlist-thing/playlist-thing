@@ -4,21 +4,21 @@ import {
   formatClockTime,
   formatDateTime,
   formatInputDateTime,
+  formatDuration,
   formatRelativeTime,
-  formatSeconds,
   parseDuration,
   parseInputDateTime,
   secondsToNextHour
 } from './format';
 
-test('formatSeconds', () => {
-  expect(formatSeconds(0)).toEqual('0:00');
-  expect(formatSeconds(10)).toEqual('0:10');
-  expect(formatSeconds(60)).toEqual('1:00');
-  expect(formatSeconds(80)).toEqual('1:20');
-  expect(formatSeconds(600)).toEqual('10:00');
-  expect(formatSeconds(3600)).toEqual('1:00:00');
-  expect(formatSeconds(3660)).toEqual('1:01:00');
+test('formatDuration', () => {
+  expect(formatDuration(0)).toEqual('0:00');
+  expect(formatDuration(10)).toEqual('0:10');
+  expect(formatDuration(60)).toEqual('1:00');
+  expect(formatDuration(80)).toEqual('1:20');
+  expect(formatDuration(600)).toEqual('10:00');
+  expect(formatDuration(3600)).toEqual('1:00:00');
+  expect(formatDuration(3660)).toEqual('1:01:00');
 });
 
 test('parseDuration valid durations', () => {
@@ -42,6 +42,38 @@ test('parseDuration valid durations', () => {
 test('parseDuration invalid durations', () => {
   expect(parseDuration('a')).toEqual(0);
   expect(parseDuration('1:00:00:00')).toEqual(0);
+});
+
+test('formatDuration formats milliseconds', () => {
+  expect(formatDuration(0, true)).toBe('0:00');
+  expect(formatDuration(90_000, true)).toBe('1:30');
+  expect(formatDuration(3_600_000, true)).toBe('1:00:00');
+  expect(formatDuration(1_500, true)).toBe('0:01.500');
+  expect(formatDuration(3_661_500, true)).toBe('1:01:01.500');
+});
+
+test('parseDuration with milliseconds parses empty input as no value', () => {
+  expect(parseDuration('', true)).toBeNull();
+  expect(parseDuration('   ', true)).toBeNull();
+});
+
+test('parseDuration with milliseconds parses whole seconds', () => {
+  expect(parseDuration('0:00', true)).toBe(0);
+  expect(parseDuration('1:30', true)).toBe(90_000);
+  expect(parseDuration('1:00:00', true)).toBe(3_600_000);
+});
+
+test('parseDuration with milliseconds parses fractional seconds', () => {
+  expect(parseDuration('0:01.500', true)).toBe(1_500);
+  expect(parseDuration('1:01:01.500', true)).toBe(3_661_500);
+  expect(parseDuration('90.5', true)).toBe(90_500);
+});
+
+test('parseDuration with milliseconds rejects invalid input', () => {
+  expect(parseDuration('nope', true)).toBeUndefined();
+  expect(parseDuration('-1', true)).toBeUndefined();
+  expect(parseDuration('1:2:3:4', true)).toBeUndefined();
+  expect(parseDuration('1::30', true)).toBeUndefined();
 });
 
 test('formatClockTime pads to 24-hour HH:MM:SS', () => {

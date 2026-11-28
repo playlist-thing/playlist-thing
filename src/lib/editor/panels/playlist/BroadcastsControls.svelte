@@ -1,7 +1,7 @@
 <script lang="ts">
   import { clock } from '#lib/clock.js';
   import { timeZone } from '#lib/editor/settings.js';
-  import { formatDateTime, formatSeconds } from '#lib/format.js';
+  import { formatDateTime, formatDuration } from '#lib/format.js';
   import { currentlyBroadcasting, type Broadcast } from '#lib/schema/playlist.js';
 
   import ManageBroadcastsModal from './broadcasts/ManageBroadcastsModal.svelte';
@@ -125,7 +125,7 @@
           Multiple broadcasts
         {:else}
           <span class="hint-countdown">
-            {formatSeconds(timeLeft)} left
+            {formatDuration(timeLeft)} left
           </span>
         {/if}
       </span>
@@ -146,7 +146,7 @@
         <span class="hint">
           <span class="hint-countdown">
             {#if showCountdownUntilNextBroadcast}
-              will start in {formatSeconds(timeUntilNext)}
+              will start in {formatDuration(timeUntilNext)}
             {:else}
               will start on {formatDateTime(nextBroadcastList[0].start, $timeZone)}
             {/if}

@@ -7,7 +7,7 @@
   import {
     formatClockDate,
     formatClockTime,
-    formatSeconds,
+    formatDuration,
     secondsToNextHour
   } from '#lib/format.js';
 
@@ -20,7 +20,7 @@
   const now = $derived(new Date(clock.now));
   const time = $derived(formatClockTime(now, $timeZone));
   const date = $derived(formatClockDate(now, $timeZone));
-  const countdown = $derived(formatSeconds(secondsToNextHour(now, $timeZone)));
+  const countdown = $derived(formatDuration(secondsToNextHour(now, $timeZone)));
 
   let showMenu = $state(false);
   let menuButton: HTMLButtonElement | null = $state(null);

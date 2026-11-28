@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatSeconds, parseDuration } from '#lib/format.js';
+  import { formatDuration, parseDuration } from '#lib/format.js';
   import type { HTMLInputAttributes } from 'svelte/elements';
 
   interface Props extends HTMLInputAttributes {
@@ -22,7 +22,7 @@
   class="input-text"
   type="text"
   bind:this={durationInputElement}
-  value={formatSeconds(value)}
+  value={formatDuration(value)}
   onfocusout={inputDuration}
   {...rest}
 />

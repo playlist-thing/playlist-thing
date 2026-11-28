@@ -5,7 +5,7 @@
   import Dropdown from './item/Dropdown.svelte';
   import Metadata from './item/Metadata.svelte';
 
-  import { formatSeconds } from '#lib/format.js';
+  import { formatDuration } from '#lib/format.js';
   import { quickSearchUrl } from '#lib/editor/settings.js';
   import { spotifyTrackIdFromUrl } from '#lib/editor/external/spotify.js';
   import { youtubeIdFromUrl } from '#lib/editor/external/youtube.js';
@@ -166,7 +166,7 @@
 
       <div class="time-info">
         <div class={{ 'duration-warning': item.seconds === 0 }}>
-          {formatSeconds(timeInfo)}
+          {formatDuration(timeInfo)}
         </div>
       </div>
 

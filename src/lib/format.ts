@@ -1,18 +1,29 @@
-const secs_per_hour = 60 * 60;
+/**
+ * Format a duration as `[h:]m:ss` or `[h:]m:ss.mmm`.
+ *
+ * By default the value is in seconds. With `withMilliseconds` the value is in
+ * milliseconds and a `.mmm` component is included when needed.
+ */
+export function formatDuration(value: number, withMilliseconds = false): string {
+  const milliseconds = Math.round(withMilliseconds ? value : value * 1000);
+  const sign = milliseconds < 0 ? '-' : '';
+  const absolute = Math.abs(milliseconds);
 
-export function formatSeconds(seconds: number) {
-  const hours = Math.floor(seconds / secs_per_hour);
-  const mins_secs = seconds % secs_per_hour;
-  const mins = Math.floor(mins_secs / 60);
-  const secs = mins_secs % 60;
-  const secsPadded = `${secs}`.padStart(2, '0');
+  const hours = Math.floor(absolute / 3_600_000);
+  const minutes = Math.floor((absolute % 3_600_000) / 60_000);
+  const seconds = Math.floor((absolute % 60_000) / 1000);
+  const remainingMilliseconds = absolute % 1000;
+
+  const secondsText =
+    withMilliseconds && remainingMilliseconds !== 0
+      ? `${seconds}`.padStart(2, '0') + `.${`${remainingMilliseconds}`.padStart(3, '0')}`
+      : `${seconds}`.padStart(2, '0');
 
   if (hours > 0) {
-    const minsPadded = `${mins}`.padStart(2, '0');
-    return `${hours}:${minsPadded}:${secsPadded}`;
-  } else {
-    return `${mins}:${secsPadded}`;
+    return `${sign}${hours}:${`${minutes}`.padStart(2, '0')}:${secondsText}`;
   }
+
+  return `${sign}${minutes}:${secondsText}`;
 }
 
 export function formatClockTime(date: Date, timeZone: string | null) {
@@ -138,17 +149,56 @@ export function formatRelativeTime(epochMilliseconds: number, now: number = Date
   return relativeTimeFormat.format(Math.round(value), unit);
 }
 
-export function parseDuration(raw: string) {
-  const split = raw.split(':');
+/**
+ * Parse `[h:]m:ss`, `[h:]m:ss.mmm` or plain seconds.
+ *
+ * Without `withMilliseconds`, the result is whole seconds (invalid input gives
+ * `0`). With `withMilliseconds`, the result is milliseconds; empty input gives
+ * `null` and invalid input gives `undefined`.
+ */
+export function parseDuration(raw: string, withMilliseconds?: false): number;
+export function parseDuration(raw: string, withMilliseconds: true): number | null | undefined;
+export function parseDuration(raw: string, withMilliseconds = false): number | null | undefined {
+  const trimmed = raw.trim();
+
+  if (withMilliseconds) {
+    if (trimmed === '') {
+      return null;
+    }
+
+    const parts = trimmed.split(':');
+    if (parts.length > 3) {
+      return undefined;
+    }
+
+    let seconds = 0;
+
+    for (const part of parts) {
+      if (part.trim() === '') {
+        return undefined;
+      }
+
+      const value = Number(part);
+      if (!Number.isFinite(value) || value < 0) {
+        return undefined;
+      }
+
+      seconds = seconds * 60 + value;
+    }
+
+    return Math.round(seconds * 1000);
+  }
+
+  const split = trimmed.split(':');
   let result = 0;
 
   if (split.length > 3) {
     return 0;
   }
 
-  for (const raw of split) {
+  for (const part of split) {
     result *= 60;
-    result += Number.parseInt(raw);
+    result += Number.parseInt(part);
   }
 
   if (Number.isNaN(result)) result = 0;
