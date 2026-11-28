@@ -1,6 +1,7 @@
 <script lang="ts">
   import FileAttribute from './editor/FileAttribute.svelte';
   import LinkAttribute from './editor/LinkAttribute.svelte';
+  import StartOffsetInput from './editor/StartOffsetInput.svelte';
 
   import type { PlaylistItem } from '#lib/schema/playlist.js';
   import { emptySongMetadata, applySongDetails } from '#lib/schema/playlist.js';
@@ -173,14 +174,26 @@
   {/if}
 
   <div class="core">
-    <div class="field duration">
-      <label class="label" for={`duration-${componentId}`}>Duration</label>
-      <DurationInput
-        id={`duration-${componentId}`}
-        value={item.seconds}
-        disabled={readonly}
-        onNewValue={(seconds) => (item.seconds = seconds)}
-      />
+    <div class="duration-and-offset">
+      <div class="field duration">
+        <label class="label" for={`duration-${componentId}`}>Duration</label>
+        <DurationInput
+          id={`duration-${componentId}`}
+          value={item.seconds}
+          disabled={readonly}
+          onNewValue={(seconds) => (item.seconds = seconds)}
+        />
+      </div>
+
+      <div class="field start-offset">
+        <label class="label" for={`start-offset-${componentId}`}>Starts at</label>
+        <StartOffsetInput
+          id={`start-offset-${componentId}`}
+          value={item.startOffsetMs}
+          disabled={readonly}
+          onNewValue={(startOffsetMs) => (item.startOffsetMs = startOffsetMs)}
+        />
+      </div>
     </div>
 
     {#if contentItem}
@@ -498,9 +511,20 @@
     min-width: 0;
   }
 
+  .core .duration-and-offset {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 10px;
+  }
+
   .core .field.duration {
     flex: 0 0 auto;
     width: 100px;
+  }
+
+  .core .field.start-offset {
+    flex: 0 0 auto;
+    width: 150px;
   }
 
   .core-action {
@@ -631,7 +655,13 @@
       flex-direction: column;
     }
 
-    .core .field.duration {
+    .core .duration-and-offset {
+      width: 100%;
+    }
+
+    .core .field.duration,
+    .core .field.start-offset {
+      flex: 1 1 0;
       width: auto;
     }
 
