@@ -19,7 +19,7 @@
     "@sveltejs/kit": "^3.4.0",
     "@sveltejs/load-config": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/slug": "^5.0.9",
     "bootstrap-icons": "^1.13.2",
     "browser-fs-access": "^0.39.0",
