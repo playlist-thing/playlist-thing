@@ -56,6 +56,7 @@ export const validPlaylistLocal: PlaylistLocal = {
   createdAt: 1234567890,
   lastModifiedAt: 1234567890,
   syncEnabled: false,
+  fingerprint: '0aa44455508721d210fb162be3716eb38ae48c55bfb2a902e24f4a79a34aa1ac',
   lastSyncFingerprint: null,
   readonly: false
 };

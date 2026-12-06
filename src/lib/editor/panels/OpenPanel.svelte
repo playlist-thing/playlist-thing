@@ -2,8 +2,9 @@
   import { v4 as uuidv4 } from 'uuid';
 
   import { openDatabase } from '#lib/db.js';
-  import { emptyPlaylist } from '#lib/schema/playlist.js';
+  import { emptyPlaylist, type Playlist } from '#lib/schema/playlist.js';
   import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
+  import { playlistFingerprint } from '#lib/schema/fingerprint.js';
   import { PlaylistExportSchema } from '#lib/schema/export/playlist.js';
   import { onMount } from 'svelte';
   import { modals, withFreshIds } from '../state.svelte.js';
@@ -52,12 +53,14 @@
 
     const newPlaylistId = uuidv4();
     const now = Date.now();
+
     await db.add('playlists', {
       ...emptyPlaylist,
       id: newPlaylistId,
       createdAt: now,
       lastModifiedAt: now,
       syncEnabled: false,
+      fingerprint: await playlistFingerprint(emptyPlaylist),
       lastSyncFingerprint: null,
       readonly: false
     });
@@ -88,19 +91,24 @@
       return;
     }
 
-    const playlist = result.data;
+    const exportedPlaylist = result.data;
 
     const now = Date.now();
+    const importedPlaylist: Playlist = {
+      ...exportedPlaylist,
+      items: withFreshIds(exportedPlaylist.items),
+      queue: withFreshIds(exportedPlaylist.queue)
+    };
+
     await db.add('playlists', {
-      ...playlist,
+      ...importedPlaylist,
       id: newPlaylistId,
       createdAt: now,
       lastModifiedAt: now,
       syncEnabled: false,
+      fingerprint: await playlistFingerprint(importedPlaylist),
       lastSyncFingerprint: null,
-      readonly: false,
-      items: withFreshIds(playlist.items),
-      queue: withFreshIds(playlist.queue)
+      readonly: false
     });
 
     openPlaylist(newPlaylistId);

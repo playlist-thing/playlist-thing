@@ -25,6 +25,7 @@
     PlaylistItemExportSchema,
     type PlaylistItemExport
   } from '#lib/schema/export/playlist.js';
+  import { playlistFingerprint } from '#lib/schema/fingerprint.js';
   import { spotifyTrackIdFromUrl, fetchSpotifyMetadata } from '#lib/editor/external/spotify.js';
   import { spotifyToken } from '#lib/auth/spotify.js';
   import { fetchFileMetadata } from '#lib/editor/external/file.js';
@@ -125,10 +126,29 @@
     await debouncedSnapshot.updateImmediately();
   });
 
-  async function saveLocal(playlist: PlaylistLocal) {
+  async function saveLocal(playlist: Omit<PlaylistLocal, 'fingerprint'>) {
     const db = await openDatabase();
 
-    await db.put('playlists', playlist);
+    const {
+      id,
+      createdAt,
+      lastModifiedAt,
+      syncEnabled,
+      lastSyncFingerprint,
+      readonly,
+      ...playlistContent
+    } = playlist;
+
+    await db.put('playlists', {
+      ...playlistContent,
+      id,
+      createdAt,
+      lastModifiedAt,
+      syncEnabled,
+      lastSyncFingerprint,
+      readonly,
+      fingerprint: await playlistFingerprint(playlistContent)
+    });
   }
 
   async function loadLocal() {

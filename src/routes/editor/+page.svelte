@@ -16,6 +16,8 @@
   import { displaySizeMedium } from '#lib/editor/state.svelte.js';
   import { withFreshIds } from '#lib/editor/state.svelte.js';
   import { PlaylistExportSchema } from '#lib/schema/export/playlist.js';
+  import { playlistFingerprint } from '#lib/schema/fingerprint.js';
+  import type { Playlist } from '#lib/schema/playlist.js';
   import localStorageStore from '#lib/localStorageStore.js';
   import { v4 as uuidv4 } from 'uuid';
   import { onMount } from 'svelte';
@@ -103,16 +105,22 @@
 
       const playlistId = uuidv4();
       const now = Date.now();
-      await db.add('playlists', {
+
+      const importedPlaylist: Playlist = {
         ...result.data,
+        items: withFreshIds(result.data.items),
+        queue: withFreshIds(result.data.queue)
+      };
+
+      await db.add('playlists', {
+        ...importedPlaylist,
         id: playlistId,
         createdAt: now,
         lastModifiedAt: now,
         syncEnabled: false,
+        fingerprint: await playlistFingerprint(importedPlaylist),
         lastSyncFingerprint: null,
-        readonly: false,
-        items: withFreshIds(result.data.items),
-        queue: withFreshIds(result.data.queue)
+        readonly: false
       });
 
       setPlaylistId(playlistId);

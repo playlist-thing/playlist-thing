@@ -12,6 +12,9 @@ export const PlaylistLocalSchema = z.object({
 
   syncEnabled: z.boolean().default(false),
 
+  // SHA-256 fingerprint of the syncable content at the time it was last saved
+  fingerprint: z.string(),
+
   // null == never synced
   lastSyncFingerprint: z.string().nullable().default(null),
 

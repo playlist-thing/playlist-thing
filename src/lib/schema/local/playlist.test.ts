@@ -17,3 +17,9 @@ test('readonly defaults to false', () => {
   const { readonly, ...playlistWithoutReadonly } = validPlaylistLocal;
   expect(PlaylistLocalSchema.parse(playlistWithoutReadonly).readonly).toBe(false);
 });
+
+test('fingerprint is required', () => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { fingerprint, ...playlistWithoutFingerprint } = validPlaylistLocal;
+  expect(PlaylistLocalSchema.safeParse(playlistWithoutFingerprint).success).toBe(false);
+});

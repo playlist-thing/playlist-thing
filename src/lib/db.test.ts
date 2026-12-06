@@ -5,6 +5,7 @@ import { openDB } from 'idb';
 
 import { DATABASE_NAME, DATABASE_VERSION, openDatabase } from './db';
 import { validDJ, validPlaylistLocal, validShow, validStation } from './schema/examples';
+import { playlistFingerprint } from './schema/fingerprint';
 
 const playlist = {
   ...validPlaylistLocal,
@@ -217,6 +218,24 @@ test('migrates v5 playlists from seconds to durationMs', async () => {
   );
   expect(migrated?.items.some((item) => 'seconds' in item)).toBe(false);
   expect(migrated?.queue.some((item) => 'seconds' in item)).toBe(false);
+});
+
+test('migrates v6 playlists with content fingerprints', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 6, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { fingerprint, ...legacyPlaylist } = validPlaylistLocal;
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(validPlaylistLocal));
 });
 
 test('persists records and supports indexed lookups', async () => {

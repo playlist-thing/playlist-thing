@@ -1,11 +1,12 @@
 import { openDB } from 'idb';
-import type { DBSchema } from 'idb';
+import type { DBSchema, IDBPDatabase } from 'idb';
 
 import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
 import type { Show } from '#lib/schema/show.js';
 import type { Station } from '#lib/schema/station.js';
 import type { DJ } from '#lib/schema/dj.js';
 import { defaultBroadcastDurationMs } from '#lib/schema/playlist.js';
+import { playlistFingerprint } from '#lib/schema/fingerprint.js';
 
 interface DBv1 extends DBSchema {
   playlists: {
@@ -46,9 +47,31 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 6;
+export const DATABASE_VERSION = 7;
+
+// Hashing is async, so fingerprints cannot be written from within the upgrade
+// transaction (the transaction would commit while waiting). Backfill them once
+// the database has been upgraded.
+async function backfillPlaylistFingerprints(db: IDBPDatabase<DBv1>) {
+  const playlists = await db.getAll('playlists');
+
+  const fingerprinted = await Promise.all(
+    playlists.map(async (playlist) => ({
+      ...playlist,
+      fingerprint: await playlistFingerprint(playlist)
+    }))
+  );
+
+  const transaction = db.transaction('playlists', 'readwrite');
+
+  await Promise.all(fingerprinted.map((playlist) => transaction.store.put(playlist)));
+
+  await transaction.done;
+}
 
 export async function openDatabase() {
+  let needsFingerprintBackfill = false;
+
   const db = await openDB<DBv1>(DATABASE_NAME, DATABASE_VERSION, {
     async upgrade(db, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) {
@@ -195,7 +218,18 @@ export async function openDatabase() {
           cursor = await cursor.continue();
         }
       }
+
+      if (oldVersion < 7) {
+        // Playlists now carry a fingerprint of their syncable content. It is
+        // computed after the upgrade, see backfillPlaylistFingerprints.
+        needsFingerprintBackfill = true;
+      }
     }
   });
+
+  if (needsFingerprintBackfill) {
+    await backfillPlaylistFingerprints(db);
+  }
+
   return db;
 }
