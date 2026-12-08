@@ -29,7 +29,7 @@
     "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
     "idb": "^8.0.4",
-    "music-metadata": "^13.0.3",
+    "music-metadata": "^13.0.5",
     "openid-client": "^6.9.1",
     "prettier": "^3.10.1",
     "prettier-plugin-svelte": "^4.2.0",
