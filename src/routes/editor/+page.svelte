@@ -19,7 +19,6 @@
   import { playlistFingerprint } from '#lib/schema/fingerprint.js';
   import type { Playlist } from '#lib/schema/playlist.js';
   import localStorageStore from '#lib/localStorageStore.js';
-  import { v4 as uuidv4 } from 'uuid';
   import { onMount } from 'svelte';
 
   let doublePlaylistView = localStorageStore('doublePlaylistView', false);
@@ -103,7 +102,7 @@
         return;
       }
 
-      const playlistId = uuidv4();
+      const playlistId = crypto.randomUUID();
       const now = Date.now();
 
       const importedPlaylist: Playlist = {

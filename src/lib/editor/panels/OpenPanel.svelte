@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { v4 as uuidv4 } from 'uuid';
-
   import { openDatabase } from '#lib/db.js';
   import { emptyPlaylist, type Playlist } from '#lib/schema/playlist.js';
   import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
@@ -51,7 +49,7 @@
   async function openNewPlaylist() {
     const db = await openDatabase();
 
-    const newPlaylistId = uuidv4();
+    const newPlaylistId = crypto.randomUUID();
     const now = Date.now();
 
     await db.add('playlists', {
@@ -71,7 +69,7 @@
   async function openPlaylistFile(file: File) {
     const db = await openDatabase();
 
-    const newPlaylistId = uuidv4();
+    const newPlaylistId = crypto.randomUUID();
     const json = await file.text();
 
     let parsed;
@@ -117,7 +115,7 @@
   async function duplicatePlaylist(id: string) {
     const db = await openDatabase();
 
-    const newPlaylistId = uuidv4();
+    const newPlaylistId = crypto.randomUUID();
 
     const tx = db.transaction('playlists', 'readwrite');
 
