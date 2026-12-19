@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const BasePlaylistItemSchema = z.object({
-  id: z.number(),
+  // Globally unique and stable across reloads, tabs and clients
+  id: z.uuid(),
   durationMs: z.number(),
   internalNotes: z.string(),
   publicNotes: z.string(),
@@ -70,8 +71,12 @@ export const emptySongMetadata: SongMetadata = {
   attributes: {}
 };
 
+// The nil UUID. crypto.randomUUID() never produces it
+export const unassignedItemId = '00000000-0000-0000-0000-000000000000';
+
 export const emptySong: PlaylistItem = {
-  id: 0,
+  // Replaced with a fresh UUID on insertion
+  id: unassignedItemId,
   durationMs: 0,
   internalNotes: '',
   publicNotes: '',
@@ -82,7 +87,8 @@ export const emptySong: PlaylistItem = {
 };
 
 export const emptyAirBreak: PlaylistItem = {
-  id: 0,
+  // Replaced with a fresh UUID on insertion
+  id: unassignedItemId,
   durationMs: 90_000,
   internalNotes: '',
   publicNotes: '',

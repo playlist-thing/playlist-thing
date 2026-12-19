@@ -63,8 +63,9 @@ function normalize(playlist: Playlist) {
  *
  * Local and remote can compute this over their own copy and compare the
  * results to check whether they are in sync. It is a pure function of the
- * content: local-only fields, per-session item ids and the ordering of
- * set-like collections (showIds, djIds, broadcasts) do not affect it.
+ * content: local-only fields, item ids (identity is compared separately) and
+ * the ordering of set-like collections (showIds, djIds, broadcasts) do not
+ * affect it.
  */
 export async function playlistFingerprint(playlist: Playlist): Promise<string> {
   const json = JSON.stringify(canonicalize(normalize(playlist)));

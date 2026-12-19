@@ -7,10 +7,13 @@ import {
   SongSchema
 } from '../playlist';
 
+// Exported and imported items carry no id: ids are local to a playlist
+// document, and an import always mints fresh ones. Older exports that still
+// contain an id are accepted and the id is dropped.
 const PlaylistItemExportObjectSchema = z.discriminatedUnion('tag', [
-  SongSchema.partial({ id: true }),
-  AirBreakSchema.partial({ id: true }),
-  AirBreakWithBackgroundMusicSchema.partial({ id: true })
+  SongSchema.omit({ id: true }),
+  AirBreakSchema.omit({ id: true }),
+  AirBreakWithBackgroundMusicSchema.omit({ id: true })
 ]);
 
 // TODO remove 2027-11 (one year after migration)

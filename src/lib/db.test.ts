@@ -4,8 +4,9 @@ import { indexedDB } from 'fake-indexeddb';
 import { openDB } from 'idb';
 
 import { DATABASE_NAME, DATABASE_VERSION, openDatabase } from './db';
-import { validDJ, validPlaylistLocal, validShow, validStation } from './schema/examples';
+import { validDJ, validPlaylistLocal, validShow, validSong, validStation } from './schema/examples';
 import { playlistFingerprint } from './schema/fingerprint';
+import type { Playlist } from './schema/playlist';
 
 const playlist = {
   ...validPlaylistLocal,
@@ -236,6 +237,44 @@ test('migrates v6 playlists with content fingerprints', async () => {
 
   const migrated = await db.get('playlists', validPlaylistLocal.id);
   expect(migrated?.fingerprint).toBe(await playlistFingerprint(validPlaylistLocal));
+});
+
+test('migrates v7 playlists to stable UUID item ids', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 7, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  // v7 stored per-tab numeric ids, and the same item could appear in both lists
+  const legacyContent = {
+    ...validPlaylistLocal,
+    items: validPlaylistLocal.items.map((item, index) => ({ ...item, id: index + 1 })),
+    queue: [{ ...validSong, id: 100 }]
+  };
+  const legacyPlaylist = {
+    ...legacyContent,
+    fingerprint: await playlistFingerprint(legacyContent as unknown as Playlist)
+  };
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+  const migratedIds = [...(migrated?.items ?? []), ...(migrated?.queue ?? [])].map(
+    (item) => item.id
+  );
+
+  expect(migratedIds).toHaveLength(legacyPlaylist.items.length + legacyPlaylist.queue.length);
+  expect(new Set(migratedIds).size).toBe(migratedIds.length);
+  for (const id of migratedIds) {
+    expect(typeof id).toBe('string');
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  }
+
+  // item ids are not part of the content fingerprint
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
 });
 
 test('persists records and supports indexed lookups', async () => {

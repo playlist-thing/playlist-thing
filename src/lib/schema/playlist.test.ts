@@ -5,7 +5,10 @@ import {
   PlaylistItemSchema,
   SongMetadataSchema,
   currentlyBroadcasting,
-  fileMatchesTitle
+  emptyAirBreak,
+  emptySong,
+  fileMatchesTitle,
+  unassignedItemId
 } from './playlist';
 import type { PlaylistItem } from './playlist';
 import { validAirBreak, validPlaylist, validSong, validSongMetadata } from './examples';
@@ -73,9 +76,20 @@ test('currentlyBroadcasting is false before and after the broadcast window', () 
   expect(currentlyBroadcasting(broadcast, 500, 1500)).toBe(false);
 });
 
+test('template items use the recognizable unassigned id', () => {
+  expect(unassignedItemId).toBe('00000000-0000-0000-0000-000000000000');
+  expect(emptySong.id).toBe(unassignedItemId);
+  expect(emptyAirBreak.id).toBe(unassignedItemId);
+});
+
+test('playlist item id must be a UUID', () => {
+  expect(PlaylistItemSchema.safeParse({ ...validSong, id: 1 }).success).toBe(false);
+  expect(PlaylistItemSchema.safeParse({ ...validSong, id: 'not-a-uuid' }).success).toBe(false);
+});
+
 test('invalid playlist item tag fails validation', () => {
   const invalidItem = {
-    id: 1,
+    id: '850c6b67-f544-46cb-a326-574b9987a6a2',
     durationMs: 90_000,
     internalNotes: '',
     publicNotes: '',

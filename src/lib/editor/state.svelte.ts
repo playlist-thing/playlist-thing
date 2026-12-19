@@ -6,15 +6,12 @@ import type { PlaylistItemExport } from '#lib/schema/export/playlist.js';
  * Storage of temporary state (not lasting beyond this browser tab/window)
  */
 
-/** next id assigned to an item */
-let nextId = $state(0);
-
 /**
  * The id of an item currently being dragged from a read-only list. Editable
  * lists use this to give the copied item a fresh id when it is dropped.
  */
 export const readonlyDrag = {
-  sourceItemId: null as number | null
+  sourceItemId: null as string | null
 };
 
 /** medium-sized display active */
@@ -28,11 +25,15 @@ export const modals = $state({
   showOpenPlaylistErrorModal: false
 });
 
+/**
+ * Give imported, duplicated or copied items a new globally unique id. Only use
+ * this for new items: moving an item between lists must keep its identity.
+ */
 export function withFreshIds(items: PlaylistItemExport[]) {
   const result: PlaylistItem[] = [];
 
   for (const item of items) {
-    result.push({ ...item, id: nextId++ });
+    result.push({ ...item, id: crypto.randomUUID() });
   }
 
   return result;

@@ -179,8 +179,8 @@
       djIds
     } = playlist);
 
-    items = withFreshIds(playlist.items);
-    queue = withFreshIds(playlist.queue);
+    items = playlist.items;
+    queue = playlist.queue;
 
     // Wait for debouncedSnapshot to receive change and then cancel
     // so that the playlist just loaded does not get saved without

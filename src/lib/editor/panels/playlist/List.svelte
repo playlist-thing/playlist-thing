@@ -54,7 +54,7 @@
     return SHADOW_ITEM_MARKER_PROPERTY_NAME in item;
   }
 
-  function startReadonlyDrag(e: CustomEvent<DndEvent>, draggedId: number) {
+  function startReadonlyDrag(e: CustomEvent<DndEvent>, draggedId: string) {
     const sourceItems = $state.snapshot(items) as PlaylistItem[];
     const index = sourceItems.findIndex((item) => item.id === draggedId);
 
@@ -105,7 +105,7 @@
     }
 
     if (info.trigger === TRIGGERS.DRAG_STARTED) {
-      startReadonlyDrag(e, Number(info.id));
+      startReadonlyDrag(e, String(info.id));
       return;
     }
 
@@ -142,7 +142,7 @@
     finishReadonlyDrag();
   }
 
-  function deleteItem(id: number) {
+  function deleteItem(id: string) {
     items = items.filter((item) => item.id !== id);
   }
 

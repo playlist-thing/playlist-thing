@@ -19,7 +19,7 @@ export const validSongMetadata: SongMetadata = {
 };
 
 export const validSong: PlaylistItem = {
-  id: 1,
+  id: 'c04f43bc-8806-40b5-86a8-78cd04551a6b',
   durationMs: 240_000,
   internalNotes: 'Great track',
   publicNotes: '',
@@ -29,7 +29,7 @@ export const validSong: PlaylistItem = {
 };
 
 export const validAirBreak: PlaylistItem = {
-  id: 2,
+  id: '47ee66b3-8eb4-4184-8675-43fd6390c5a1',
   durationMs: 90_000,
   internalNotes: '',
   publicNotes: '',
