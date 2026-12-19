@@ -1,19 +1,20 @@
 <script lang="ts">
   import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
+  import { resolve } from '$app/paths';
+  import type { PlaylistPath } from '#lib/editor/playlistsUrl.js';
   import { timeZone } from '#lib/editor/settings.js';
   import { formatDateTime, formatRelativeTime } from '#lib/format.js';
   import Dropdown from './Dropdown.svelte';
 
   interface Props {
     playlist: PlaylistLocal;
+    path: PlaylistPath;
     playlistNotOpenable: boolean;
-    openPlaylist: () => void;
     duplicatePlaylist: () => void;
     deletePlaylist: () => void;
   }
 
-  let { playlist, openPlaylist, playlistNotOpenable, duplicatePlaylist, deletePlaylist }: Props =
-    $props();
+  let { playlist, path, playlistNotOpenable, duplicatePlaylist, deletePlaylist }: Props = $props();
 
   let showMenu = $state(false);
 
@@ -29,11 +30,11 @@
 
 <li>
   <div class="button-group">
-    <button
+    <a
       class="button transparent playlist-list-item"
-      onclick={openPlaylist}
-      disabled={playlistNotOpenable}
       class:disabled={playlistNotOpenable}
+      href={playlistNotOpenable ? undefined : resolve(path)}
+      aria-disabled={playlistNotOpenable}
     >
       <span class="row">
         <span>
@@ -49,7 +50,7 @@
           <span class="absolute-time">{prettyDate(playlist.lastModifiedAt)}</span>
         </span>
       </span>
-    </button>
+    </a>
     <Dropdown bind:showMenu duplicatePlaylist={duplicate} {deletePlaylist} />
   </div>
 </li>

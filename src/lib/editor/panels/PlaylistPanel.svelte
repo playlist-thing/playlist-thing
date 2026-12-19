@@ -35,9 +35,10 @@
 
   interface Props {
     playlistId: string | null;
+    closePlaylist: () => void;
   }
 
-  let { playlistId = $bindable() }: Props = $props();
+  let { playlistId, closePlaylist }: Props = $props();
 
   let name = $state('');
   let slug = $state('');
@@ -155,7 +156,7 @@
 
     if (playlist === undefined) {
       console.error(`playlist with ${playlistId} does not exist`);
-      playlistId = null;
+      closePlaylist();
       return;
     }
 
@@ -187,9 +188,9 @@
     loaded = true;
   }
 
-  async function closePlaylist() {
+  async function close() {
     await debouncedSnapshot.updateImmediately();
-    playlistId = null;
+    closePlaylist();
   }
 
   async function deletePlaylist() {
@@ -197,7 +198,7 @@
 
     await db.delete('playlists', playlistId!);
 
-    playlistId = null;
+    closePlaylist();
   }
 
   async function addItemsToQueue(newItems: PlaylistItemExport[]) {
@@ -372,7 +373,7 @@
 
 <div class="outer-container">
   <div class="inner-container">
-    <ControlsTop bind:name bind:showOptions bind:readonly {closePlaylist} />
+    <ControlsTop bind:name bind:showOptions bind:readonly closePlaylist={close} />
 
     {#if showOptions}
       <Options

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { dev } from '$app/env';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { useSearchParams } from 'runed/kit';
 
   import Clock from '#lib/editor/Clock.svelte';
   import EditorPanel from '#lib/editor/panels/EditorPanel.svelte';
@@ -18,23 +21,31 @@
   import { PlaylistExportSchema } from '#lib/schema/export/playlist.js';
   import { playlistFingerprint } from '#lib/schema/fingerprint.js';
   import type { Playlist } from '#lib/schema/playlist.js';
-  import localStorageStore from '#lib/localStorageStore.js';
+  import {
+    getMostRecentSearchParams,
+    setMostRecentSearchParams
+  } from '#lib/editor/recentPlaylists.js';
+  import { playlistSearchParamsSchema, type PlaylistPath } from '#lib/editor/playlistsUrl.js';
   import { onMount } from 'svelte';
 
-  let doublePlaylistView = localStorageStore('doublePlaylistView', false);
-  let playlistIdPanelA = localStorageStore<string | null | undefined>(
-    'playlistIdPanelA',
-    undefined
-  );
-  let playlistIdPanelB = localStorageStore<string | null | undefined>(
-    'playlistIdPanelB',
-    undefined
-  );
+  // Restoration and view-mode changes replace the current history entry.
+  // EditorPanel has its own instance for actions that push history entries.
+  const searchParams = useSearchParams(playlistSearchParamsSchema, {
+    pushHistory: false,
+    noScroll: true
+  });
 
   let settingsVisible = $state(false);
+  let hydrated = $state(false);
+  let restorationComplete = $state(false);
   let playlistAVisible = true;
-  let playlistBVisible = $derived(displaySizeMedium.current && $doublePlaylistView);
-  let currentlyOpenPlaylistIds = $derived([$playlistIdPanelA, $playlistIdPanelB]);
+  let playlistIdPanelA = $derived(hydrated ? searchParams.active || null : null);
+  let playlistIdPanelB = $derived(hydrated ? searchParams.open || null : null);
+  // The alternate panel is open whenever the `open` parameter is present, even
+  // without a playlist id (then it shows the playlist picker).
+  let doubleViewActive = $derived(hydrated && searchParams.open !== null);
+  let playlistBVisible = $derived(hydrated && displaySizeMedium.current && doubleViewActive);
+  let currentlyOpenPlaylistIds = $derived([playlistIdPanelA, playlistIdPanelB]);
   let usernameInitial = $derived(
     typeof $apiTokenClaims?.preferred_username === 'string'
       ? $apiTokenClaims.preferred_username.slice(0, 1).toUpperCase()
@@ -42,22 +53,37 @@
   );
 
   $effect(() => {
-    if (!playlistBVisible) {
-      $playlistIdPanelB = null;
+    if (!restorationComplete) {
+      return;
     }
+
+    setMostRecentSearchParams(page.url.searchParams.toString());
   });
 
   onMount(async () => {
-    if ($playlistIdPanelA === undefined) {
-      $playlistIdPanelA = null;
-    }
-
-    if ($playlistIdPanelB === undefined) {
-      $playlistIdPanelB = null;
-    }
-
+    hydrated = true;
     await migrateFromLocalStorageToIdb();
+    await restoreRecentPlaylists();
+    restorationComplete = true;
   });
+
+  async function restoreRecentPlaylists() {
+    // Only restore on /editor URLs without explicit playlist parameters.
+    if (page.url.searchParams.has('active') || page.url.searchParams.has('open')) {
+      return;
+    }
+
+    const storedSearchParams = getMostRecentSearchParams();
+    const restoredSearchParams = new URLSearchParams(storedSearchParams ?? '');
+    const parsed = playlistSearchParamsSchema.safeParse(Object.fromEntries(restoredSearchParams));
+    const valid =
+      storedSearchParams !== null &&
+      parsed.success &&
+      (parsed.data.active !== null || parsed.data.open !== null);
+    const search = valid ? restoredSearchParams.toString() : 'active=';
+
+    await goto(resolve(`/editor?${search}` as PlaylistPath), { replace: true, reset: false });
+  }
 
   // TODO remove 2027-08 (one year after migration)
   async function migrateFromLocalStorageToIdb() {
@@ -73,16 +99,17 @@
     async function migratePlaylist(
       storageKey: 'playlistA' | 'playlistB',
       storedPlaylist: string | null,
-      currentPlaylistId: string | null | undefined,
-      setPlaylistId: (playlistId: string) => void
+      alreadyOpen: boolean
     ) {
       if (storedPlaylist === null) {
-        return;
+        return null;
       }
 
-      if (currentPlaylistId !== null) {
-        localStorage.removeItem(storageKey);
-        return;
+      // the old value is no longer needed, regardless of what happens below
+      localStorage.removeItem(storageKey);
+
+      if (alreadyOpen) {
+        return null;
       }
 
       let parsed;
@@ -91,15 +118,13 @@
         parsed = JSON.parse(storedPlaylist);
       } catch (error) {
         console.error(error);
-        localStorage.removeItem(storageKey);
-        return;
+        return null;
       }
 
       const result = PlaylistExportSchema.safeParse(parsed);
       if (!result.success) {
         console.error(result.error);
-        localStorage.removeItem(storageKey);
-        return;
+        return null;
       }
 
       const playlistId = crypto.randomUUID();
@@ -122,16 +147,43 @@
         readonly: false
       });
 
-      setPlaylistId(playlistId);
-      localStorage.removeItem(storageKey);
+      return playlistId;
     }
 
-    await migratePlaylist('playlistA', storedPlaylistA, $playlistIdPanelA, (playlistId) => {
-      $playlistIdPanelA = playlistId;
-    });
-    await migratePlaylist('playlistB', storedPlaylistB, $playlistIdPanelB, (playlistId) => {
-      $playlistIdPanelB = playlistId;
-    });
+    const primaryPlaylistId = await migratePlaylist(
+      'playlistA',
+      storedPlaylistA,
+      Boolean(searchParams.active)
+    );
+    const secondaryPlaylistId = await migratePlaylist(
+      'playlistB',
+      storedPlaylistB,
+      Boolean(searchParams.open)
+    );
+
+    if (primaryPlaylistId || secondaryPlaylistId) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- This local, non-reactive value is only mutated to build the stored query string.
+      const recentSearchParams = new URLSearchParams(getMostRecentSearchParams() ?? '');
+      if (primaryPlaylistId) {
+        recentSearchParams.set('active', primaryPlaylistId);
+      }
+      if (secondaryPlaylistId) {
+        recentSearchParams.set('open', secondaryPlaylistId);
+      }
+      setMostRecentSearchParams(recentSearchParams.toString());
+    }
+  }
+
+  function showSinglePlaylistView() {
+    if (searchParams.open !== null) {
+      searchParams.update({ open: null });
+    }
+  }
+
+  function showDoublePlaylistView() {
+    if (searchParams.open === null) {
+      searchParams.update({ open: '' });
+    }
   }
 
   function toggleSettings() {
@@ -160,18 +212,18 @@
       <div class="button-group sm-hide">
         <button
           class="button"
-          class:inverted={!$doublePlaylistView}
-          disabled={!$doublePlaylistView}
-          onclick={() => ($doublePlaylistView = false)}
+          class:inverted={!doubleViewActive}
+          disabled={!doubleViewActive}
+          onclick={showSinglePlaylistView}
         >
           <i class="bi-window"></i>
           <span class="visually-hidden">Single playlist view</span>
         </button>
         <button
           class="button"
-          class:inverted={$doublePlaylistView}
-          disabled={$doublePlaylistView}
-          onclick={() => ($doublePlaylistView = true)}
+          class:inverted={doubleViewActive}
+          disabled={doubleViewActive}
+          onclick={showDoublePlaylistView}
         >
           <i class="bi-window-split"></i>
           <span class="visually-hidden">Double playlist view</span>
@@ -208,11 +260,11 @@
   </div>
 
   <div class="panels">
-    {#if playlistAVisible && $playlistIdPanelA !== undefined}
-      <EditorPanel bind:playlistId={$playlistIdPanelA} {currentlyOpenPlaylistIds} />
+    {#if playlistAVisible}
+      <EditorPanel playlistId={playlistIdPanelA} param="active" {currentlyOpenPlaylistIds} />
     {/if}
-    {#if playlistBVisible && $playlistIdPanelB !== undefined}
-      <EditorPanel bind:playlistId={$playlistIdPanelB} {currentlyOpenPlaylistIds} />
+    {#if playlistBVisible}
+      <EditorPanel playlistId={playlistIdPanelB} param="open" {currentlyOpenPlaylistIds} />
     {/if}
     {#if settingsVisible}
       <SettingsPanel close={toggleSettings} />

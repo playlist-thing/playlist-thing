@@ -6,15 +6,17 @@
   import { PlaylistExportSchema } from '#lib/schema/export/playlist.js';
   import { onMount } from 'svelte';
   import { modals, withFreshIds } from '../state.svelte.js';
+  import type { PlaylistPath } from '#lib/editor/playlistsUrl.js';
   import PlaylistListItem from './open/PlaylistListItem.svelte';
   import ConfirmDeleteModal from '#lib/editor/modals/ConfirmDeleteModal.svelte';
 
   interface Props {
     openPlaylist: (playlistId: string) => void;
+    playlistPath: (playlistId: string) => PlaylistPath;
     currentlyOpenPlaylistIds: (string | null | undefined)[];
   }
 
-  let { openPlaylist, currentlyOpenPlaylistIds }: Props = $props();
+  let { openPlaylist, playlistPath, currentlyOpenPlaylistIds }: Props = $props();
 
   let localPlaylists: Promise<PlaylistLocal[]> = $state(new Promise(() => {}));
 
@@ -239,8 +241,8 @@
           {#each playlists as playlist (playlist.id)}
             <PlaylistListItem
               {playlist}
+              path={playlistPath(playlist.id)}
               playlistNotOpenable={playlistNotOpenable(playlist.id)}
-              openPlaylist={() => openPlaylist(playlist.id)}
               duplicatePlaylist={() => duplicatePlaylist(playlist.id)}
               deletePlaylist={() => requestDeletePlaylist(playlist.id)}
             />
