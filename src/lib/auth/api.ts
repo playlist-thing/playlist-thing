@@ -6,7 +6,7 @@ import type { IDToken } from 'openid-client';
 
 import localStorageStore from '#lib/localStorageStore.js';
 
-const scope = 'openid playlist:read playlist:write';
+const scope = 'openid offline_access api-prod-scope';
 
 export const apiToken = localStorageStore('apiToken', '');
 export const apiTokenRefresh = localStorageStore('apiTokenRefresh', '');
