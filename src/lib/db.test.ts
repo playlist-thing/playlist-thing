@@ -236,7 +236,7 @@ test('migrates v6 playlists with content fingerprints', async () => {
   const db = await openTestDatabase();
 
   const migrated = await db.get('playlists', validPlaylistLocal.id);
-  expect(migrated?.fingerprint).toBe(await playlistFingerprint(validPlaylistLocal));
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
 });
 
 test('migrates v7 playlists to stable UUID item ids', async () => {
@@ -273,7 +273,24 @@ test('migrates v7 playlists to stable UUID item ids', async () => {
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   }
 
-  // item ids are not part of the content fingerprint
+  // the fingerprint is recomputed after the item ids change
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
+});
+
+test('recomputes v8 playlist fingerprints with item ids', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 8, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  await legacyDb.put('playlists', { ...validPlaylistLocal, fingerprint: 'stale' });
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+
+  expect(migrated?.fingerprint).not.toBe('stale');
   expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
 });
 

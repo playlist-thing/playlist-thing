@@ -14,12 +14,20 @@ test('local-only fields do not affect the fingerprint', async () => {
   );
 });
 
-test('item ids do not affect the fingerprint', async () => {
+test('item ids affect the fingerprint', async () => {
   const withOtherIds = {
     ...validPlaylist,
     items: validPlaylist.items.map((item) => ({ ...item, id: crypto.randomUUID() }))
   };
-  expect(await playlistFingerprint(validPlaylist)).toBe(await playlistFingerprint(withOtherIds));
+  expect(await playlistFingerprint(validPlaylist)).not.toBe(
+    await playlistFingerprint(withOtherIds)
+  );
+});
+
+test('queue item ids affect the fingerprint', async () => {
+  const playlist = { ...validPlaylist, queue: [validSong] };
+  const withOtherId = { ...playlist, queue: [{ ...validSong, id: crypto.randomUUID() }] };
+  expect(await playlistFingerprint(playlist)).not.toBe(await playlistFingerprint(withOtherId));
 });
 
 test('object key order does not affect the fingerprint', async () => {

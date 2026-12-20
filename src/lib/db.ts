@@ -47,7 +47,7 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 8;
+export const DATABASE_VERSION = 9;
 
 // Hashing is async, so fingerprints cannot be written from within the upgrade
 // transaction (the transaction would commit while waiting). Backfill them once
@@ -228,8 +228,7 @@ export async function openDatabase() {
       if (oldVersion < 8) {
         // Playlist item ids used to be per-tab numbers assigned on load. They
         // are now stable, globally unique UUIDs that are part of the document,
-        // so persisted items need one. Ids are stripped from the fingerprint,
-        // which therefore stays valid.
+        // so persisted items need one.
         const playlists = transaction.objectStore('playlists');
         let cursor = await playlists.openCursor();
 
@@ -247,6 +246,12 @@ export async function openDatabase() {
 
           cursor = await cursor.continue();
         }
+      }
+
+      if (oldVersion < 9) {
+        // Content fingerprints now include item ids, so existing fingerprints
+        // must be recomputed after any item id migration above.
+        needsFingerprintBackfill = true;
       }
     }
   });

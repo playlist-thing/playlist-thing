@@ -1,15 +1,9 @@
-import type { Playlist, PlaylistItem } from './playlist';
+import type { Playlist } from './playlist';
 
 function compareStrings(a: string, b: string) {
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;
-}
-
-function stripItemId(item: PlaylistItem): Omit<PlaylistItem, 'id'> {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, ...rest } = item;
-  return rest;
 }
 
 /**
@@ -50,8 +44,8 @@ function normalize(playlist: Playlist) {
 
     broadcastDurationMs: playlist.broadcastDurationMs,
 
-    items: playlist.items.map(stripItemId),
-    queue: playlist.queue.map(stripItemId),
+    items: playlist.items,
+    queue: playlist.queue,
 
     showIds: [...playlist.showIds].sort(compareStrings),
     djIds: [...playlist.djIds].sort(compareStrings)
@@ -63,9 +57,8 @@ function normalize(playlist: Playlist) {
  *
  * Local and remote can compute this over their own copy and compare the
  * results to check whether they are in sync. It is a pure function of the
- * content: local-only fields, item ids (identity is compared separately) and
- * the ordering of set-like collections (showIds, djIds, broadcasts) do not
- * affect it.
+ * content: local-only fields and the ordering of set-like collections
+ * (showIds, djIds, broadcasts) do not affect it.
  */
 export async function playlistFingerprint(playlist: Playlist): Promise<string> {
   const json = JSON.stringify(canonicalize(normalize(playlist)));
