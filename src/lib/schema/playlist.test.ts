@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import {
-  BroadcastSchema,
+  PlannedBroadcastSchema,
   PlaylistSchema,
   PlaylistItemSchema,
   SongMetadataSchema,
@@ -43,37 +43,56 @@ test('valid playlist passes validation', () => {
   expect(PlaylistSchema.safeParse(validPlaylist).success).toBe(true);
 });
 
-test('broadcast without duration passes validation', () => {
-  expect(BroadcastSchema.safeParse({ start: 1234567890, stationId: null }).success).toBe(true);
-});
-
-test('broadcast with a stationId passes validation', () => {
-  const stationId = 'c2cb2819-6a7f-43ca-9ebe-8e38781bf079';
-  expect(BroadcastSchema.safeParse({ start: 1234567890, stationId }).success).toBe(true);
-});
-
-test('broadcast with a non-uuid stationId fails validation', () => {
-  expect(BroadcastSchema.safeParse({ start: 1234567890, stationId: 'not-a-uuid' }).success).toBe(
+test('planned broadcast without duration fails validation', () => {
+  expect(PlannedBroadcastSchema.safeParse({ start: 1234567890, stationId: null }).success).toBe(
     false
   );
 });
 
-test('playlist without broadcastDurationMs fails validation', () => {
+test('planned broadcast with a null stationId passes validation', () => {
+  expect(
+    PlannedBroadcastSchema.safeParse({ start: 1234567890, stationId: null, durationMs: 1000 })
+      .success
+  ).toBe(true);
+});
+
+test('planned broadcast with a stationId passes validation', () => {
+  const stationId = 'c2cb2819-6a7f-43ca-9ebe-8e38781bf079';
+  expect(
+    PlannedBroadcastSchema.safeParse({ start: 1234567890, stationId, durationMs: 1000 }).success
+  ).toBe(true);
+});
+
+test('planned broadcast with a non-uuid stationId fails validation', () => {
+  expect(
+    PlannedBroadcastSchema.safeParse({
+      start: 1234567890,
+      stationId: 'not-a-uuid',
+      durationMs: 1000
+    }).success
+  ).toBe(false);
+});
+
+test('playlist with a null plannedBroadcast passes validation', () => {
+  expect(PlaylistSchema.safeParse({ ...validPlaylist, plannedBroadcast: null }).success).toBe(true);
+});
+
+test('playlist without plannedBroadcast fails validation', () => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { broadcastDurationMs, ...withoutDuration } = validPlaylist;
-  expect(PlaylistSchema.safeParse(withoutDuration).success).toBe(false);
+  const { plannedBroadcast, ...withoutPlannedBroadcast } = validPlaylist;
+  expect(PlaylistSchema.safeParse(withoutPlannedBroadcast).success).toBe(false);
 });
 
 test('currentlyBroadcasting is true during the broadcast window', () => {
-  const broadcast = { start: 1000, stationId: null };
-  expect(currentlyBroadcasting(broadcast, 500, 1000)).toBe(true);
-  expect(currentlyBroadcasting(broadcast, 500, 1499)).toBe(true);
+  const broadcast = { start: 1000, stationId: null, durationMs: 500 };
+  expect(currentlyBroadcasting(broadcast, 1000)).toBe(true);
+  expect(currentlyBroadcasting(broadcast, 1499)).toBe(true);
 });
 
 test('currentlyBroadcasting is false before and after the broadcast window', () => {
-  const broadcast = { start: 1000, stationId: null };
-  expect(currentlyBroadcasting(broadcast, 500, 999)).toBe(false);
-  expect(currentlyBroadcasting(broadcast, 500, 1500)).toBe(false);
+  const broadcast = { start: 1000, stationId: null, durationMs: 500 };
+  expect(currentlyBroadcasting(broadcast, 999)).toBe(false);
+  expect(currentlyBroadcasting(broadcast, 1500)).toBe(false);
 });
 
 test('template items use the recognizable unassigned id', () => {

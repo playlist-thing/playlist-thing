@@ -47,7 +47,7 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 9;
+export const DATABASE_VERSION = 10;
 
 // Hashing is async, so fingerprints cannot be written from within the upgrade
 // transaction (the transaction would commit while waiting). Backfill them once
@@ -110,12 +110,14 @@ export async function openDatabase() {
         let cursor = await playlists.openCursor();
 
         while (cursor) {
-          const playlist = cursor.value;
+          const playlist = cursor.value as unknown as Omit<PlaylistLocal, 'plannedBroadcast'> & {
+            broadcasts?: { start: number; duration?: number }[];
+            broadcastDurationMs?: number;
+          };
 
           if (playlist.broadcastDurationMs === undefined) {
             // broadcasts used to carry their own duration
-            const legacyBroadcasts = playlist.broadcasts as
-              { start: number; duration?: number }[] | undefined;
+            const legacyBroadcasts = playlist.broadcasts;
 
             // take the duration from the first broadcast that has one
             const legacyDuration = legacyBroadcasts?.find(
@@ -126,7 +128,7 @@ export async function openDatabase() {
               ...playlist,
               broadcasts: legacyBroadcasts?.map(({ start }) => ({ start, stationId: null })) ?? [],
               broadcastDurationMs: legacyDuration ?? defaultBroadcastDurationMs
-            });
+            } as unknown as PlaylistLocal);
           }
 
           cursor = await cursor.continue();
@@ -251,6 +253,37 @@ export async function openDatabase() {
       if (oldVersion < 9) {
         // Content fingerprints now include item ids, so existing fingerprints
         // must be recomputed after any item id migration above.
+        needsFingerprintBackfill = true;
+      }
+
+      if (oldVersion < 10) {
+        // Keep only the first broadcast and move the shared duration into it.
+        const playlists = transaction.objectStore('playlists');
+        let cursor = await playlists.openCursor();
+
+        while (cursor) {
+          const playlist = cursor.value as unknown as Omit<PlaylistLocal, 'plannedBroadcast'> & {
+            broadcasts: { start: number; stationId: string | null }[];
+            broadcastDurationMs: number;
+          };
+          const { broadcasts, broadcastDurationMs, ...rest } = playlist;
+          const firstBroadcast = broadcasts[0];
+
+          await cursor.update({
+            ...rest,
+            plannedBroadcast: firstBroadcast
+              ? {
+                  start: firstBroadcast.start,
+                  stationId: firstBroadcast.stationId,
+                  durationMs: broadcastDurationMs
+                }
+              : null
+          });
+
+          cursor = await cursor.continue();
+        }
+
+        // The syncable content shape changed, so every fingerprint is stale.
         needsFingerprintBackfill = true;
       }
     }

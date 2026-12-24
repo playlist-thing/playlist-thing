@@ -6,7 +6,31 @@ import { openDB } from 'idb';
 import { DATABASE_NAME, DATABASE_VERSION, openDatabase } from './db';
 import { validDJ, validPlaylistLocal, validShow, validSong, validStation } from './schema/examples';
 import { playlistFingerprint } from './schema/fingerprint';
-import type { Playlist } from './schema/playlist';
+
+function asLegacyPlaylist(playlist: typeof validPlaylistLocal) {
+  const { plannedBroadcast, ...rest } = playlist;
+
+  return {
+    ...rest,
+    broadcasts:
+      plannedBroadcast === null
+        ? []
+        : [{ start: plannedBroadcast.start, stationId: plannedBroadcast.stationId }],
+    broadcastDurationMs: plannedBroadcast?.durationMs ?? 3_600_000
+  };
+}
+
+function asV1Playlist(
+  playlist: typeof validPlaylistLocal,
+  broadcasts: { start: number; duration?: number }[]
+) {
+  /* eslint-disable @typescript-eslint/no-unused-vars */
+  const { plannedBroadcast, fingerprint, syncEnabled, lastSyncFingerprint, readonly, ...rest } =
+    playlist;
+  /* eslint-enable @typescript-eslint/no-unused-vars */
+
+  return { ...rest, broadcasts };
+}
 
 const playlist = {
   ...validPlaylistLocal,
@@ -85,7 +109,7 @@ test('opens the database with the expected stores and indexes', async () => {
   expect(Array.from(djs.indexNames)).toEqual(['slug']);
 });
 
-test('migrates legacy broadcasts to a playlist-level broadcastDurationMs', async () => {
+test('migrates v1 broadcasts through to a plannedBroadcast', async () => {
   // create a v1 database and write a playlist whose broadcasts each carry a duration
   const legacyDb = await openDB(DATABASE_NAME, 1, {
     upgrade(db) {
@@ -94,32 +118,53 @@ test('migrates legacy broadcasts to a playlist-level broadcastDurationMs', async
   });
 
   const legacyDuration = 1234000;
-  /* eslint-disable @typescript-eslint/no-unused-vars */
-  const {
-    broadcastDurationMs,
-    syncEnabled,
-    lastSyncFingerprint,
-    readonly,
-    ...playlistWithoutDuration
-  } = validPlaylistLocal;
-  /* eslint-enable @typescript-eslint/no-unused-vars */
-  const legacyPlaylist = {
-    ...playlistWithoutDuration,
-    broadcasts: [{ start: 1000, duration: legacyDuration }]
-  };
+  const legacyPlaylist = asV1Playlist(validPlaylistLocal, [
+    { start: 1000, duration: legacyDuration }
+  ]);
 
   await legacyDb.put('playlists', legacyPlaylist);
   legacyDb.close();
 
-  // reopening with the current version triggers the migration
+  // reopening with the current version triggers all chained migrations
   const db = await openTestDatabase();
 
   const migrated = await db.get('playlists', validPlaylistLocal.id);
-  expect(migrated?.broadcastDurationMs).toBe(legacyDuration);
-  expect(migrated?.broadcasts).toEqual([{ start: 1000, stationId: null }]);
+  expect(migrated?.plannedBroadcast).toEqual({
+    start: 1000,
+    stationId: null,
+    durationMs: legacyDuration
+  });
+  expect(migrated).not.toHaveProperty('broadcasts');
+  expect(migrated).not.toHaveProperty('broadcastDurationMs');
   expect(migrated?.syncEnabled).toBe(false);
   expect(migrated?.lastSyncFingerprint).toBeNull();
   expect(migrated?.readonly).toBe(false);
+});
+
+test('chained v1 migration preserves legacy duration selection', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 1, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  const legacyDuration = 1234000;
+  const legacyPlaylist = asV1Playlist(validPlaylistLocal, [
+    { start: 1000 },
+    { start: 2000, duration: legacyDuration }
+  ]);
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+
+  // v2 took the first available duration, then v10 kept the first broadcast.
+  expect(migrated?.plannedBroadcast).toEqual({
+    start: 1000,
+    stationId: null,
+    durationMs: legacyDuration
+  });
 });
 
 test('migrates v2 playlists with sync metadata', async () => {
@@ -130,7 +175,8 @@ test('migrates v2 playlists with sync metadata', async () => {
   });
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { syncEnabled, lastSyncFingerprint, readonly, ...legacyPlaylist } = validPlaylistLocal;
+  const { syncEnabled, lastSyncFingerprint, readonly, ...legacyPlaylist } =
+    asLegacyPlaylist(validPlaylistLocal);
   await legacyDb.put('playlists', legacyPlaylist);
   legacyDb.close();
 
@@ -150,7 +196,7 @@ test('migrates v3 playlists with the readonly flag', async () => {
   });
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { readonly, ...legacyPlaylist } = validPlaylistLocal;
+  const { readonly, ...legacyPlaylist } = asLegacyPlaylist(validPlaylistLocal);
   await legacyDb.put('playlists', legacyPlaylist);
   legacyDb.close();
 
@@ -173,7 +219,7 @@ test('migrates v4 playlists with item start offsets', async () => {
     return { ...legacyItem, seconds: durationMs / 1000 };
   });
   const legacyPlaylist = {
-    ...validPlaylistLocal,
+    ...asLegacyPlaylist(validPlaylistLocal),
     items: legacyItems,
     queue: legacyItems
   };
@@ -201,7 +247,7 @@ test('migrates v5 playlists from seconds to durationMs', async () => {
     return { ...legacyItem, seconds: durationMs / 1000 };
   });
   const legacyPlaylist = {
-    ...validPlaylistLocal,
+    ...asLegacyPlaylist(validPlaylistLocal),
     items: legacyItems,
     queue: legacyItems
   };
@@ -229,7 +275,7 @@ test('migrates v6 playlists with content fingerprints', async () => {
   });
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { fingerprint, ...legacyPlaylist } = validPlaylistLocal;
+  const { fingerprint, ...legacyPlaylist } = asLegacyPlaylist(validPlaylistLocal);
   await legacyDb.put('playlists', legacyPlaylist);
   legacyDb.close();
 
@@ -248,13 +294,13 @@ test('migrates v7 playlists to stable UUID item ids', async () => {
 
   // v7 stored per-tab numeric ids, and the same item could appear in both lists
   const legacyContent = {
-    ...validPlaylistLocal,
+    ...asLegacyPlaylist(validPlaylistLocal),
     items: validPlaylistLocal.items.map((item, index) => ({ ...item, id: index + 1 })),
     queue: [{ ...validSong, id: 100 }]
   };
   const legacyPlaylist = {
     ...legacyContent,
-    fingerprint: await playlistFingerprint(legacyContent as unknown as Playlist)
+    fingerprint: 'stale'
   };
   await legacyDb.put('playlists', legacyPlaylist);
   legacyDb.close();
@@ -284,13 +330,72 @@ test('recomputes v8 playlist fingerprints with item ids', async () => {
     }
   });
 
-  await legacyDb.put('playlists', { ...validPlaylistLocal, fingerprint: 'stale' });
+  await legacyDb.put('playlists', {
+    ...asLegacyPlaylist(validPlaylistLocal),
+    fingerprint: 'stale'
+  });
   legacyDb.close();
 
   const db = await openTestDatabase();
   const migrated = await db.get('playlists', validPlaylistLocal.id);
 
   expect(migrated?.fingerprint).not.toBe('stale');
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
+});
+
+test('migrates v9 playlists to only the first plannedBroadcast', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 9, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  const firstBroadcast = {
+    start: 2000,
+    stationId: validPlaylistLocal.plannedBroadcast!.stationId
+  };
+  const legacyPlaylist = {
+    ...asLegacyPlaylist(validPlaylistLocal),
+    broadcasts: [firstBroadcast, { start: 1000, stationId: null }],
+    broadcastDurationMs: 1_234_000,
+    fingerprint: 'stale'
+  };
+  await legacyDb.put('playlists', legacyPlaylist);
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+
+  expect(migrated?.plannedBroadcast).toEqual({
+    ...firstBroadcast,
+    durationMs: 1_234_000
+  });
+  expect(migrated).not.toHaveProperty('broadcasts');
+  expect(migrated).not.toHaveProperty('broadcastDurationMs');
+  expect(migrated?.fingerprint).not.toBe('stale');
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
+});
+
+test('migrates v9 playlists without broadcasts to a null plannedBroadcast', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 9, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  await legacyDb.put('playlists', {
+    ...asLegacyPlaylist(validPlaylistLocal),
+    broadcasts: [],
+    fingerprint: 'stale'
+  });
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+
+  expect(migrated?.plannedBroadcast).toBeNull();
+  expect(migrated).not.toHaveProperty('broadcasts');
+  expect(migrated).not.toHaveProperty('broadcastDurationMs');
   expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
 });
 

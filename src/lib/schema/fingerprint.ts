@@ -38,11 +38,14 @@ function normalize(playlist: Playlist) {
     description: playlist.description,
     public: playlist.public,
 
-    broadcasts: playlist.broadcasts
-      .map((broadcast) => ({ start: broadcast.start, stationId: broadcast.stationId }))
-      .sort((a, b) => a.start - b.start || compareStrings(a.stationId ?? '', b.stationId ?? '')),
-
-    broadcastDurationMs: playlist.broadcastDurationMs,
+    plannedBroadcast:
+      playlist.plannedBroadcast === null
+        ? null
+        : {
+            start: playlist.plannedBroadcast.start,
+            stationId: playlist.plannedBroadcast.stationId,
+            durationMs: playlist.plannedBroadcast.durationMs
+          },
 
     items: playlist.items,
     queue: playlist.queue,
@@ -58,7 +61,7 @@ function normalize(playlist: Playlist) {
  * Local and remote can compute this over their own copy and compare the
  * results to check whether they are in sync. It is a pure function of the
  * content: local-only fields and the ordering of set-like collections
- * (showIds, djIds, broadcasts) do not affect it.
+ * (showIds, djIds) do not affect it.
  */
 export async function playlistFingerprint(playlist: Playlist): Promise<string> {
   const json = JSON.stringify(canonicalize(normalize(playlist)));

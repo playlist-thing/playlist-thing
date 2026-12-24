@@ -66,15 +66,25 @@ test('djIds order does not affect the fingerprint', async () => {
   expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
 });
 
-test('broadcast order does not affect the fingerprint', async () => {
-  const broadcasts = [
-    { start: 2000, stationId: null },
-    { start: 1000, stationId: 'c2cb2819-6a7f-43ca-9ebe-8e38781bf079' }
-  ];
-  const a = { ...validPlaylist, broadcasts };
-  const b = { ...a, broadcasts: [...broadcasts].reverse() };
+test('plannedBroadcast presence affects the fingerprint', async () => {
+  const withoutBroadcast = { ...validPlaylist, plannedBroadcast: null };
+  expect(await playlistFingerprint(validPlaylist)).not.toBe(
+    await playlistFingerprint(withoutBroadcast)
+  );
+});
 
-  expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
+test('plannedBroadcast fields affect the fingerprint', async () => {
+  const plannedBroadcast = validPlaylist.plannedBroadcast!;
+  const changedBroadcasts = [
+    { ...plannedBroadcast, start: plannedBroadcast.start + 1 },
+    { ...plannedBroadcast, stationId: null },
+    { ...plannedBroadcast, durationMs: plannedBroadcast.durationMs + 1 }
+  ];
+
+  for (const changedBroadcast of changedBroadcasts) {
+    const changed = { ...validPlaylist, plannedBroadcast: changedBroadcast };
+    expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  }
 });
 
 test('changing a top-level field changes the fingerprint', async () => {

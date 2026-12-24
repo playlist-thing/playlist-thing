@@ -2,85 +2,76 @@
   import { clock } from '#lib/clock.js';
   import { timeZone } from '#lib/editor/settings.js';
   import { formatDateTime, formatDuration } from '#lib/format.js';
-  import { currentlyBroadcasting, type Broadcast } from '#lib/schema/playlist.js';
+  import {
+    currentlyBroadcasting,
+    defaultBroadcastDurationMs,
+    type PlannedBroadcast
+  } from '#lib/schema/playlist.js';
 
   import ManageBroadcastsModal from './broadcasts/ManageBroadcastsModal.svelte';
   import StartBroadcastModal from './broadcasts/StartBroadcastModal.svelte';
   import StopBroadcastModal from './broadcasts/StopBroadcastModal.svelte';
 
   interface Props {
-    broadcasts: Broadcast[];
-    broadcastDurationMs: number;
+    plannedBroadcast: PlannedBroadcast | null;
     readonly: boolean;
   }
 
-  let { broadcasts = $bindable(), broadcastDurationMs = $bindable(), readonly }: Props = $props();
+  let { plannedBroadcast = $bindable(), readonly }: Props = $props();
 
   let showManageBroadcastsModal = $state(false);
   let showStopBroadcastModal = $state(false);
   let showStartBroadcastModal = $state(false);
 
-  let currentlyBroadcastingList = $derived(
-    broadcasts.filter((broadcast) =>
-      currentlyBroadcasting(broadcast, broadcastDurationMs, clock.now)
-    )
+  let currentlyBroadcastingPlaylist = $derived(
+    plannedBroadcast !== null && currentlyBroadcasting(plannedBroadcast, clock.now)
   );
-  let currentlyBroadcastingCount = $derived(currentlyBroadcastingList.length);
-  let currentlyBroadcastingAny = $derived(currentlyBroadcastingCount > 0);
 
   let timeLeft = $derived.by(() => {
-    const end = Math.min(
-      ...currentlyBroadcastingList.map((broadcast) => broadcast.start + broadcastDurationMs)
-    );
+    if (plannedBroadcast === null) return 0;
+
+    const end = plannedBroadcast.start + plannedBroadcast.durationMs;
     return Math.max(0, Math.ceil((end - clock.now) / 1000));
   });
 
-  let nextBroadcastList = $derived(
-    broadcasts.filter((broadcast) => broadcast.start > clock.now).sort((a, b) => a.start - b.start)
+  let nextBroadcast = $derived(
+    plannedBroadcast !== null && plannedBroadcast.start > clock.now ? plannedBroadcast : null
   );
 
-  let timeUntilNext = $derived.by(() => {
-    if (nextBroadcastList.length === 0) return 0;
+  let timeUntilBroadcast = $derived.by(() => {
+    if (nextBroadcast === null) return 0;
 
-    return Math.max(0, Math.ceil((nextBroadcastList[0].start - clock.now) / 1000));
+    return Math.max(0, Math.ceil((nextBroadcast.start - clock.now) / 1000));
   });
   // only count down during the final hour before the broadcast starts
-  let showCountdownUntilNextBroadcast = $derived(timeUntilNext > 0 && timeUntilNext < 60 * 60);
-
-  let pastBroadcastCount = $derived(
-    broadcasts.filter((broadcast) => broadcast.start + broadcastDurationMs <= clock.now).length
-  );
-  let futureBroadcastCount = $derived(
-    broadcasts.filter((broadcast) => broadcast.start > clock.now).length
+  let showCountdownUntilBroadcast = $derived(
+    timeUntilBroadcast > 0 && timeUntilBroadcast < 60 * 60
   );
 
-  let broadcastsSummary = $derived(
-    [
-      { count: pastBroadcastCount, label: 'past' },
-      { count: currentlyBroadcastingCount, label: 'current' },
-      { count: futureBroadcastCount, label: 'future' }
-    ]
-      .filter(({ count }) => count > 0)
-      .map(({ count, label }) => `${count} ${label}`)
-      .join(', ')
+  let broadcastIsPast = $derived(
+    plannedBroadcast !== null && plannedBroadcast.start + plannedBroadcast.durationMs <= clock.now
   );
+
+  let broadcastSummary = $derived.by(() => {
+    if (plannedBroadcast === null) return '';
+    if (currentlyBroadcastingPlaylist) return 'Currently broadcasting';
+    if (nextBroadcast !== null) return 'Broadcast upcoming';
+    if (broadcastIsPast) return 'Broadcast finished';
+    return '';
+  });
 
   function stopBroadcast() {
     const currentDate = Date.now();
 
-    const activeStarts = broadcasts
-      .filter((broadcast) => currentlyBroadcasting(broadcast, broadcastDurationMs, currentDate))
-      .map((broadcast) => broadcast.start);
+    if (plannedBroadcast === null || !currentlyBroadcasting(plannedBroadcast, currentDate)) return;
 
-    if (activeStarts.length === 0) return;
-
-    // shrink the shared duration so the earliest active broadcast ends now
-    broadcastDurationMs = currentDate - Math.min(...activeStarts);
+    plannedBroadcast.durationMs = currentDate - plannedBroadcast.start;
   }
 
   function startBroadcast(duration: number) {
-    broadcastDurationMs = duration;
-    broadcasts.push({ start: Date.now(), stationId: null });
+    if (plannedBroadcast !== null) return;
+
+    plannedBroadcast = { start: Date.now(), stationId: null, durationMs: duration };
   }
 </script>
 
@@ -91,24 +82,24 @@
     disabled={readonly}
     onclick={() => (showManageBroadcastsModal = true)}
   >
-    {#if broadcasts.length > 0}
+    {#if plannedBroadcast !== null}
       <span>
         <i class="bi bi-calendar" aria-hidden="true"></i>
-        Change broadcasts
+        Change broadcast
       </span>
 
       <span class="hint">
-        {broadcastsSummary}
+        {broadcastSummary}
       </span>
     {:else}
       <span>
         <i class="bi bi-calendar" aria-hidden="true"></i>
-        Add broadcast
+        Plan broadcast
       </span>
     {/if}
   </button>
 
-  {#if currentlyBroadcastingAny}
+  {#if currentlyBroadcastingPlaylist}
     <button
       class="button danger"
       class:disabled={readonly}
@@ -121,20 +112,16 @@
       </span>
 
       <span class="hint">
-        {#if currentlyBroadcastingCount > 1}
-          Multiple broadcasts
-        {:else}
-          <span class="hint-countdown">
-            {formatDuration(timeLeft)} left
-          </span>
-        {/if}
+        <span class="hint-countdown">
+          {formatDuration(timeLeft)} left
+        </span>
       </span>
     </button>
   {:else}
     <button
       class="button"
-      class:disabled={readonly}
-      disabled={readonly}
+      class:disabled={readonly || plannedBroadcast !== null}
+      disabled={readonly || plannedBroadcast !== null}
       onclick={() => (showStartBroadcastModal = true)}
     >
       <span>
@@ -142,16 +129,22 @@
         Start broadcast now
       </span>
 
-      {#if timeUntilNext > 0}
-        <span class="hint">
-          <span class="hint-countdown">
-            {#if showCountdownUntilNextBroadcast}
-              will start in {formatDuration(timeUntilNext)}
-            {:else}
-              will start on {formatDateTime(nextBroadcastList[0].start, $timeZone)}
-            {/if}
+      {#if plannedBroadcast !== null}
+        {#if nextBroadcast !== null && timeUntilBroadcast > 0}
+          <span class="hint">
+            <span class="hint-countdown">
+              {#if showCountdownUntilBroadcast}
+                will start in {formatDuration(timeUntilBroadcast)}
+              {:else}
+                will start on {formatDateTime(nextBroadcast.start, $timeZone)}
+              {/if}
+            </span>
           </span>
-        </span>
+        {:else}
+          <span class="hint">
+            broadcast on {formatDateTime(plannedBroadcast.start, $timeZone)}
+          </span>
+        {/if}
       {/if}
     </button>
   {/if}
@@ -159,17 +152,15 @@
 
 <ManageBroadcastsModal
   bind:showModal={showManageBroadcastsModal}
-  {broadcasts}
-  {broadcastDurationMs}
-  saveBroadcasts={(newBroadcasts, newBroadcastDurationMs) => {
-    broadcasts = newBroadcasts;
-    broadcastDurationMs = newBroadcastDurationMs;
+  {plannedBroadcast}
+  saveBroadcast={(newBroadcast) => {
+    plannedBroadcast = newBroadcast;
   }}
 />
 <StopBroadcastModal bind:showModal={showStopBroadcastModal} {stopBroadcast} />
 <StartBroadcastModal
   bind:showModal={showStartBroadcastModal}
-  duration={broadcastDurationMs}
+  duration={plannedBroadcast?.durationMs ?? defaultBroadcastDurationMs}
   {startBroadcast}
 />
 

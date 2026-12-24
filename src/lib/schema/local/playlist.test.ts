@@ -23,3 +23,13 @@ test('fingerprint is required', () => {
   const { fingerprint, ...playlistWithoutFingerprint } = validPlaylistLocal;
   expect(PlaylistLocalSchema.safeParse(playlistWithoutFingerprint).success).toBe(false);
 });
+
+test('plannedBroadcast is required but nullable', () => {
+  expect(
+    PlaylistLocalSchema.parse({ ...validPlaylistLocal, plannedBroadcast: null }).plannedBroadcast
+  ).toBeNull();
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { plannedBroadcast, ...withoutPlannedBroadcast } = validPlaylistLocal;
+  expect(PlaylistLocalSchema.safeParse(withoutPlannedBroadcast).success).toBe(false);
+});

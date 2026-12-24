@@ -2,18 +2,17 @@
   import { clock } from '#lib/clock.js';
   import { formatInputDateTime, parseInputDateTime } from '#lib/format.js';
   import { timeZone } from '#lib/editor/settings.js';
-  import { currentlyBroadcasting, type Broadcast } from '#lib/schema/playlist.js';
+  import { currentlyBroadcasting, type PlannedBroadcast } from '#lib/schema/playlist.js';
+
+  import BroadcastDurationInput from './BroadcastDurationInput.svelte';
+
   interface Props {
-    broadcast: Broadcast;
-    broadcastDurationMs: number;
-    deleteBroadcast: () => void;
+    broadcast: PlannedBroadcast;
   }
 
-  let { broadcast = $bindable(), broadcastDurationMs, deleteBroadcast }: Props = $props();
+  let { broadcast = $bindable() }: Props = $props();
 
-  let currentlyBroadcastingThis = $derived(
-    currentlyBroadcasting(broadcast, broadcastDurationMs, clock.now)
-  );
+  let currentlyBroadcastingThis = $derived(currentlyBroadcasting(broadcast, clock.now));
 
   let componentId = $props.id();
 </script>
@@ -43,13 +42,13 @@
           }
         />
       </div>
+
+      <BroadcastDurationInput
+        value={broadcast.durationMs}
+        onNewValue={(newDuration) => (broadcast.durationMs = newDuration)}
+      />
     </div>
   </div>
-
-  <button class="button" onclick={deleteBroadcast}>
-    <i class="bi-trash" aria-hidden="true"></i>
-    <span class="visually-hidden">Delete</span>
-  </button>
 </li>
 
 <style>

@@ -10,13 +10,12 @@
   import Options from './playlist/Options.svelte';
   import AddItemControls from './playlist/AddItemControls.svelte';
 
-  import type { Playlist, PlaylistItem, Broadcast } from '#lib/schema/playlist.js';
+  import type { Playlist, PlaylistItem, PlannedBroadcast } from '#lib/schema/playlist.js';
   import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
   import {
     emptySong,
     emptyAirBreak,
     applySongDetails,
-    defaultBroadcastDurationMs,
     emptySongMetadata
   } from '#lib/schema/playlist.js';
   import type { SongDetails, SongWithDetails } from '#lib/schema/playlist.js';
@@ -44,8 +43,7 @@
   let slug = $state('');
   let description = $state('');
   let isPublic = $state(false);
-  let broadcasts: Broadcast[] = $state([]);
-  let broadcastDurationMs = $state(defaultBroadcastDurationMs);
+  let plannedBroadcast: PlannedBroadcast | null = $state(null);
   let createdAt = $state(0);
   let lastModifiedAt = $state(0);
   let syncEnabled = $state(false);
@@ -69,8 +67,7 @@
       slug: $state.snapshot(slug),
       description: $state.snapshot(description),
       public: $state.snapshot(isPublic),
-      broadcasts: $state.snapshot(broadcasts),
-      broadcastDurationMs: $state.snapshot(broadcastDurationMs),
+      plannedBroadcast: $state.snapshot(plannedBroadcast),
 
       items: $state.snapshot(items),
       queue: $state.snapshot(queue),
@@ -167,8 +164,7 @@
       slug,
       description,
       public: isPublic,
-      broadcasts,
-      broadcastDurationMs,
+      plannedBroadcast,
       createdAt,
       lastModifiedAt,
       syncEnabled,
@@ -391,7 +387,7 @@
       />
     {:else}
       <div bind:this={playlistContainer} class="playlist-container">
-        <BroadcastsControls bind:broadcasts bind:broadcastDurationMs {readonly} />
+        <BroadcastsControls bind:plannedBroadcast {readonly} />
 
         <List name="Playlist" bind:items {readonly} />
 

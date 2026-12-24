@@ -1,95 +1,70 @@
 <script lang="ts">
-  import type { Broadcast } from '#lib/schema/playlist.js';
+  import { defaultBroadcastDurationMs, type PlannedBroadcast } from '#lib/schema/playlist.js';
 
   import OkCancelModal from '#lib/ui/OkCancelModal.svelte';
   import BroadcastListItem from './BroadcastListItem.svelte';
-  import BroadcastDurationInput from './BroadcastDurationInput.svelte';
   import CurrentTimeInfo from './CurrentTimeInfo.svelte';
 
   interface Props {
     showModal: boolean;
-    broadcasts: Broadcast[];
-    broadcastDurationMs: number;
-    saveBroadcasts: (broadcasts: Broadcast[], broadcastDurationMs: number) => void;
+    plannedBroadcast: PlannedBroadcast | null;
+    saveBroadcast: (broadcast: PlannedBroadcast | null) => void;
   }
 
-  let {
-    showModal = $bindable(),
-    broadcasts,
-    broadcastDurationMs,
-    saveBroadcasts
-  }: Props = $props();
+  let { showModal = $bindable(), plannedBroadcast, saveBroadcast }: Props = $props();
 
-  interface EditingBroadcast extends Broadcast {
-    id: number;
-  }
-
-  let editingBroadcasts: EditingBroadcast[] = $state([]);
-  let editingBroadcastDurationMs = $state(0);
+  let editingBroadcast: PlannedBroadcast | null = $state(null);
 
   $effect(() => {
     if (showModal) {
-      let newEditingBroadcasts: EditingBroadcast[] = [];
-
-      const broadcastSnapshot = $state.snapshot(broadcasts);
-      let id = 0;
-      for (const broadcast of broadcastSnapshot) {
-        newEditingBroadcasts.push({ ...broadcast, id: id++ });
-      }
-
-      editingBroadcasts = newEditingBroadcasts;
-      editingBroadcastDurationMs = broadcastDurationMs;
+      const broadcastSnapshot = $state.snapshot(plannedBroadcast);
+      editingBroadcast = broadcastSnapshot === null ? null : { ...broadcastSnapshot };
     }
   });
 
-  function finalizeAndSaveBroadcasts() {
-    saveBroadcasts(
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      editingBroadcasts.map(({ id, ...broadcast }) => broadcast),
-      editingBroadcastDurationMs
-    );
+  function finalizeAndSaveBroadcast() {
+    saveBroadcast($state.snapshot(editingBroadcast));
   }
 
   function addBroadcast() {
-    const ids = editingBroadcasts.map((broadcast) => broadcast.id);
-    const nextId = ids.length === 0 ? 0 : Math.max(...ids) + 1;
+    if (editingBroadcast !== null) return;
 
-    editingBroadcasts = [...editingBroadcasts, { id: nextId, start: Date.now(), stationId: null }];
+    editingBroadcast = {
+      start: Date.now(),
+      stationId: null,
+      durationMs: defaultBroadcastDurationMs
+    };
   }
 
-  function deleteBroadcast(id: number) {
-    editingBroadcasts = editingBroadcasts.filter((broadcast) => broadcast.id != id);
+  function deleteBroadcast() {
+    editingBroadcast = null;
   }
 </script>
 
-<OkCancelModal bind:showModal title="Edit broadcasts" onOk={finalizeAndSaveBroadcasts}>
+<OkCancelModal bind:showModal title="Edit planned broadcast" onOk={finalizeAndSaveBroadcast}>
   <div class="content">
     <CurrentTimeInfo />
 
-    <BroadcastDurationInput
-      value={editingBroadcastDurationMs}
-      onNewValue={(v) => (editingBroadcastDurationMs = v)}
-    />
+    {#if editingBroadcast !== null}
+      <ul class="broadcast-list">
+        <BroadcastListItem bind:broadcast={editingBroadcast} />
+      </ul>
 
-    <ul class="broadcast-list">
-      {#each editingBroadcasts as broadcast, idx (broadcast.id)}
-        <BroadcastListItem
-          bind:broadcast={editingBroadcasts[idx]}
-          broadcastDurationMs={editingBroadcastDurationMs}
-          deleteBroadcast={() => deleteBroadcast(broadcast.id)}
-        />
-      {/each}
-    </ul>
-
-    <button class="button" onclick={addBroadcast}>
-      <i class="bi-plus-lg" aria-hidden="true"></i>
-      Add broadcast
-    </button>
+      <button class="button" onclick={deleteBroadcast}>
+        <i class="bi-trash" aria-hidden="true"></i>
+        Delete broadcast
+      </button>
+    {:else}
+      <button class="button" onclick={addBroadcast}>
+        <i class="bi-plus-lg" aria-hidden="true"></i>
+        Add broadcast
+      </button>
+    {/if}
   </div>
 
   {#snippet buttonOkContent()}
     <i class="bi-floppy" aria-hidden="true"></i>
-    Save broadcasts
+    Save
   {/snippet}
 
   {#snippet buttonCancelContent()}
