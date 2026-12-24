@@ -1,12 +1,16 @@
 import { get } from 'svelte/store';
-import { PUBLIC_API_CLIENT_ID, PUBLIC_API_AUTH_METADATA_URL } from '$app/env/public';
+import {
+  PUBLIC_API_CLIENT_ID,
+  PUBLIC_API_AUTH_METADATA_URL,
+  PUBLIC_API_SCOPE
+} from '$app/env/public';
 
 import * as openid from 'openid-client';
 import type { IDToken } from 'openid-client';
 
 import localStorageStore from '#lib/localStorageStore.js';
 
-const scope = 'openid offline_access api-prod-scope';
+const scope = `openid offline_access ${PUBLIC_API_SCOPE}`;
 
 export const apiToken = localStorageStore('apiToken', '');
 export const apiTokenRefresh = localStorageStore('apiTokenRefresh', '');
@@ -26,6 +30,10 @@ async function config() {
 
   if (!PUBLIC_API_AUTH_METADATA_URL) {
     throw new Error('API metadata URL missing');
+  }
+
+  if (!PUBLIC_API_SCOPE) {
+    throw new Error('API scope missing');
   }
 
   const metadata_url = URL.parse(PUBLIC_API_AUTH_METADATA_URL);
