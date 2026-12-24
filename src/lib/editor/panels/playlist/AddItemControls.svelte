@@ -5,23 +5,28 @@
     addEmpty: () => void;
     addAirBreak: () => void;
     addUrl: (url: string) => void;
-    addFile: (file: File) => void;
+    addFile: (file: File) => Promise<void>;
     readonly: boolean;
   }
 
   let { addEmpty, addAirBreak, addUrl, addFile, readonly }: Props = $props();
 
-  let files: FileList | undefined = $state();
   let showAddUrlModal = $state(false);
   let draggingOverDepth = $state(0);
 
   let componentId = $props.id();
 
-  $effect(() => {
-    if (files !== undefined && files.length === 1) {
-      addFile(files[0]);
+  function fileChangeHandler(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+
+    // Allow selecting the same file again after an error.
+    input.value = '';
+
+    if (file) {
+      void addFile(file);
     }
-  });
+  }
 
   function dragEnterHandler() {
     if (readonly) return;
@@ -74,7 +79,7 @@
         id={`add-file-${componentId}`}
         type="file"
         disabled={readonly}
-        bind:files
+        onchange={fileChangeHandler}
       />
       <button
         class="button"
