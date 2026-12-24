@@ -1,0 +1,11 @@
+{
+  "provider": {
+    "openrouter": {
+      "models": {
+        "mistralai/mistral-5-flash": {
+          "name": "Mistral 5 Flash"
+        }
+      }
+    }
+  }
+}

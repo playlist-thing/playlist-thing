@@ -15,7 +15,7 @@
   onOk={stopBroadcast}
   extraButtonOkClasses="danger"
 >
-  Are you sure you want to stop all current broadcasts?
+  Are you sure you want to stop the current broadcast?
 
   {#snippet buttonOkContent()}
     <i class="bi-stop-fill" aria-hidden="true"></i>

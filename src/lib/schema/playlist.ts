@@ -97,22 +97,21 @@ export const emptyAirBreak: PlaylistItem = {
   tag: 'AirBreak'
 };
 
-export const BroadcastSchema = z.object({
+export const PlannedBroadcastSchema = z.object({
   // milliseconds since unix epoch (i.e. Date.getTime())
   start: z.number(),
 
   // the station this broadcast airs on
-  stationId: z.uuid().nullable()
+  stationId: z.uuid().nullable(),
+
+  // milliseconds
+  duration: z.number()
 });
 
-export type Broadcast = z.infer<typeof BroadcastSchema>;
+export type PlannedBroadcast = z.infer<typeof PlannedBroadcastSchema>;
 
-export function currentlyBroadcasting(
-  broadcast: Broadcast,
-  broadcastDurationMs: number,
-  now = Date.now()
-) {
-  const broadcastEnd = broadcast.start + broadcastDurationMs;
+export function currentlyBroadcasting(broadcast: PlannedBroadcast, now = Date.now()) {
+  const broadcastEnd = broadcast.start + broadcast.duration;
   return broadcast.start <= now && now < broadcastEnd;
 }
 
@@ -124,10 +123,7 @@ export const PlaylistSchema = z.object({
   slug: z.string(),
   description: z.string(),
   public: z.boolean(),
-  broadcasts: z.array(BroadcastSchema),
-
-  // milliseconds, shared by all broadcasts
-  broadcastDurationMs: z.number(),
+  plannedBroadcast: PlannedBroadcastSchema.nullable(),
 
   items: z.array(PlaylistItemSchema),
   queue: z.array(PlaylistItemSchema),
@@ -169,8 +165,7 @@ export const emptyPlaylist: Playlist = {
   slug: '',
   description: '',
   public: false,
-  broadcasts: [],
-  broadcastDurationMs: defaultBroadcastDurationMs,
+  plannedBroadcast: null,
 
   items: [],
   queue: [],
