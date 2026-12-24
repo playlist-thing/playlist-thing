@@ -16,8 +16,6 @@
 
   let { openPlaylist, currentlyOpenPlaylistIds }: Props = $props();
 
-  let files: FileList | undefined = $state();
-
   let localPlaylists: Promise<PlaylistLocal[]> = $state(new Promise(() => {}));
 
   let pendingDeleteId: string | null = $state(null);
@@ -25,11 +23,17 @@
 
   let componentId = $props.id();
 
-  $effect(() => {
-    if (files !== undefined && files.length === 1) {
-      openPlaylistFile(files[0]);
+  function fileChangeHandler(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+
+    // Allow selecting the same file again after an error.
+    input.value = '';
+
+    if (file) {
+      void openPlaylistFile(file);
     }
-  });
+  }
 
   async function loadLocalPlaylists() {
     const db = await openDatabase();
@@ -215,7 +219,7 @@
         accept="application/json"
         id={`upload-playlist-${componentId}`}
         type="file"
-        bind:files
+        onchange={fileChangeHandler}
       />
     </div>
 

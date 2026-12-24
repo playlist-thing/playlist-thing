@@ -1,8 +1,6 @@
 <script lang="ts">
   import { exportSettings, importSettings } from '#lib/editor/settings.js';
 
-  let files: FileList | undefined = $state();
-
   let importSuccess = $state(false);
 
   let componentId = $props.id();
@@ -12,11 +10,17 @@
     importSuccess = true;
   }
 
-  $effect(() => {
-    if (files !== undefined && files.length === 1) {
-      importSettingsFile(files[0]);
+  function fileChangeHandler(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+
+    // Allow selecting the same file again after an error.
+    input.value = '';
+
+    if (file) {
+      void importSettingsFile(file);
     }
-  });
+  }
 </script>
 
 <h4>Export</h4>
@@ -42,7 +46,7 @@
     accept="application/json"
     id={`import-file-${componentId}`}
     type="file"
-    bind:files
+    onchange={fileChangeHandler}
   />
 </div>
 
