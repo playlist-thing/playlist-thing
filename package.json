@@ -27,7 +27,7 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-svelte": "^3.23.1",
     "fake-indexeddb": "^6.2.9",
-    "globals": "^17.14.0",
+    "globals": "^17.15.1",
     "idb": "^8.0.4",
     "music-metadata": "^13.2.2",
     "openid-client": "^6.9.1",
