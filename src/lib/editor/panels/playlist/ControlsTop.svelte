@@ -31,6 +31,11 @@
   function toggleOptions() {
     showOptions = !showOptions;
   }
+
+  function saveName(event: SubmitEvent) {
+    event.preventDefault();
+    editingName = false;
+  }
 </script>
 
 <div class="controls-top">
@@ -42,7 +47,7 @@
       </button>
 
       {#if editingName}
-        <form onsubmit={toggleEdit}>
+        <form onsubmit={saveName}>
           <span class="playlist-name">
             <input class="input-text name" type="text" bind:value={name} />
           </span>
