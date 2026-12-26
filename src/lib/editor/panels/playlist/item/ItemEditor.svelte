@@ -21,6 +21,7 @@
     urlFromAppleMusicId
   } from '#lib/editor/external/appleMusic.js';
   import { validBandcampUrl } from '#lib/editor/external/bandcamp.js';
+  import { TextareaAutosize } from 'runed';
 
   interface Props {
     item: PlaylistItem;
@@ -32,6 +33,19 @@
   let componentId = $props.id();
 
   let activeTab = $state<'details' | 'links' | 'tags' | 'notes' | 'search'>('details');
+
+  let internalNotesTextarea: HTMLTextAreaElement | undefined = $state();
+  let publicNotesTextarea: HTMLTextAreaElement | undefined = $state();
+
+  new TextareaAutosize({
+    element: () => internalNotesTextarea,
+    input: () => item.internalNotes
+  });
+
+  new TextareaAutosize({
+    element: () => publicNotesTextarea,
+    input: () => item.publicNotes
+  });
 
   // Song and background music share the same metadata fields.
   let contentItem = $derived(
@@ -412,6 +426,7 @@
               id={`internal-notes-${componentId}`}
               rows="3"
               disabled={readonly}
+              bind:this={internalNotesTextarea}
               bind:value={item.internalNotes}></textarea>
           </div>
 
@@ -422,6 +437,7 @@
               id={`public-notes-${componentId}`}
               rows="3"
               disabled={readonly}
+              bind:this={publicNotesTextarea}
               bind:value={item.publicNotes}></textarea>
           </div>
         </div>
@@ -455,6 +471,7 @@
           id={`internal-notes-${componentId}`}
           rows="3"
           disabled={readonly}
+          bind:this={internalNotesTextarea}
           bind:value={item.internalNotes}></textarea>
       </div>
 
@@ -465,6 +482,7 @@
           id={`public-notes-${componentId}`}
           rows="3"
           disabled={readonly}
+          bind:this={publicNotesTextarea}
           bind:value={item.publicNotes}></textarea>
       </div>
     </div>
