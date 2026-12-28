@@ -1,7 +1,7 @@
 import { redirect, error } from '@sveltejs/kit';
 import type { PageLoad } from './$types';
 
-import { getToken } from '#lib/auth/api.js';
+import { consumeAuthReturnTo, getToken } from '#lib/auth/api.js';
 
 // We require access to sessionStorage for the code verifier and state
 export const ssr = false;
@@ -17,5 +17,5 @@ export const load: PageLoad = async ({ url }) => {
     }
   }
 
-  redirect(302, '/editor');
+  redirect(302, consumeAuthReturnTo());
 };

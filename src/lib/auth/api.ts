@@ -12,6 +12,25 @@ import localStorageStore from '#lib/localStorageStore.js';
 
 const scope = `openid offline_access ${PUBLIC_API_SCOPE}`;
 
+const apiAuthReturnToKey = 'apiAuthReturnTo';
+
+function currentReturnTo() {
+  return `${location.pathname}${location.search}${location.hash}`;
+}
+
+function safeReturnTo(value: string | null) {
+  if (!value) {
+    return '/';
+  }
+
+  const url = URL.parse(value, location.origin);
+  if (!url || url.origin !== location.origin) {
+    return '/';
+  }
+
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export const apiToken = localStorageStore('apiToken', '');
 export const apiTokenRefresh = localStorageStore('apiTokenRefresh', '');
 export const apiTokenExpiry = localStorageStore('apiTokenExpiry', 0);
@@ -54,6 +73,7 @@ export async function redirectToSSOAuthorize() {
   const state = openid.randomState();
 
   sessionStorage.setItem('apiAuthState', state);
+  sessionStorage.setItem(apiAuthReturnToKey, currentReturnTo());
 
   const authUrl = openid.buildAuthorizationUrl(await config(), {
     redirect_uri: `${location.origin}/oauth2/api/callback`,
@@ -67,13 +87,22 @@ export async function redirectToSSOAuthorize() {
 }
 
 export async function redirectToSSOLogout() {
-  apiToken.set('');
-  apiTokenRefresh.set('');
-  apiTokenExpiry.set(0);
-  apiTokenClaims.set(null);
+  const state = openid.randomState();
 
-  const logoutUrl = openid.buildEndSessionUrl(await config());
+  sessionStorage.setItem('apiLogoutState', state);
+  sessionStorage.setItem(apiAuthReturnToKey, currentReturnTo());
+
+  const logoutUrl = openid.buildEndSessionUrl(await config(), {
+    post_logout_redirect_uri: `${location.origin}/oauth2/api/logout/callback`,
+    state
+  });
   window.location.href = logoutUrl.toString();
+}
+
+export function consumeAuthReturnTo() {
+  const returnTo = safeReturnTo(sessionStorage.getItem(apiAuthReturnToKey));
+  sessionStorage.removeItem(apiAuthReturnToKey);
+  return returnTo;
 }
 
 function saveToken(response: openid.TokenEndpointResponse & openid.TokenEndpointResponseHelpers) {
