@@ -399,6 +399,26 @@ test('migrates v9 playlists without broadcasts to a null plannedBroadcast', asyn
   expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
 });
 
+test('recomputes v10 playlist fingerprints without relations', async () => {
+  const legacyDb = await openDB(DATABASE_NAME, 10, {
+    upgrade(db) {
+      db.createObjectStore('playlists', { keyPath: 'id' });
+    }
+  });
+
+  await legacyDb.put('playlists', {
+    ...validPlaylistLocal,
+    fingerprint: 'stale'
+  });
+  legacyDb.close();
+
+  const db = await openTestDatabase();
+  const migrated = await db.get('playlists', validPlaylistLocal.id);
+
+  expect(migrated?.fingerprint).not.toBe('stale');
+  expect(migrated?.fingerprint).toBe(await playlistFingerprint(migrated!));
+});
+
 test('persists records and supports indexed lookups', async () => {
   const db = await openTestDatabase();
 

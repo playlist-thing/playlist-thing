@@ -48,11 +48,15 @@ function normalize(playlist: Playlist) {
           },
 
     items: playlist.items,
-    queue: playlist.queue,
-
-    showIds: [...playlist.showIds].sort(compareStrings),
-    djIds: [...playlist.djIds].sort(compareStrings)
+    queue: playlist.queue
   };
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /**
@@ -60,13 +64,18 @@ function normalize(playlist: Playlist) {
  *
  * Local and remote can compute this over their own copy and compare the
  * results to check whether they are in sync. It is a pure function of the
- * content: local-only fields and the ordering of set-like collections
- * (showIds, djIds) do not affect it.
+ * content: local-only fields are excluded, as are the show and DJ relation
+ * sets (use {@link relationFingerprint} for those).
  */
 export async function playlistFingerprint(playlist: Playlist): Promise<string> {
-  const json = JSON.stringify(canonicalize(normalize(playlist)));
-  const bytes = new TextEncoder().encode(json);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return sha256Hex(JSON.stringify(canonicalize(normalize(playlist))));
+}
 
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+/**
+ * A deterministic SHA-256 fingerprint of a playlist relation set (shows or
+ * DJs). The set is unordered, so ids are sorted before hashing the canonical
+ * JSON array of UUID strings.
+ */
+export async function relationFingerprint(ids: string[]): Promise<string> {
+  return sha256Hex(JSON.stringify(canonicalize([...ids].sort(compareStrings))));
 }

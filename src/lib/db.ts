@@ -47,7 +47,7 @@ interface DBv1 extends DBSchema {
 }
 
 export const DATABASE_NAME = 'playlist-thing';
-export const DATABASE_VERSION = 10;
+export const DATABASE_VERSION = 11;
 
 // Hashing is async, so fingerprints cannot be written from within the upgrade
 // transaction (the transaction would commit while waiting). Backfill them once
@@ -284,6 +284,12 @@ export async function openDatabase() {
         }
 
         // The syncable content shape changed, so every fingerprint is stale.
+        needsFingerprintBackfill = true;
+      }
+
+      if (oldVersion < 11) {
+        // Show and DJ relations no longer contribute to the playlist
+        // fingerprint, so existing fingerprints must be recomputed.
         needsFingerprintBackfill = true;
       }
     }

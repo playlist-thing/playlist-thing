@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { playlistFingerprint } from './fingerprint';
+import { playlistFingerprint, relationFingerprint } from './fingerprint';
 import { validPlaylist, validPlaylistLocal, validSong, validSongMetadata } from './examples';
 
 test('identical content produces the same fingerprint', async () => {
@@ -46,24 +46,41 @@ test('object key order does not affect the fingerprint', async () => {
   expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
 });
 
-test('showIds order does not affect the fingerprint', async () => {
-  const a = {
+test('relations do not affect the playlist fingerprint', async () => {
+  const changed = {
     ...validPlaylist,
-    showIds: ['c11e083e-773d-43fe-be2a-162310928c01', 'b441163b-1ab0-473c-a8d7-e91473a755e8']
+    showIds: ['63beb14c-e453-4684-9dce-a77d9af478b8', '2dc8f259-d5a6-4390-9b47-cf82c2d8be6c'],
+    djIds: []
   };
-  const b = { ...a, showIds: [...a.showIds].reverse() };
 
-  expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
+  expect(await playlistFingerprint(validPlaylist)).toBe(await playlistFingerprint(changed));
 });
 
-test('djIds order does not affect the fingerprint', async () => {
-  const a = {
-    ...validPlaylist,
-    djIds: ['6ceea514-1b68-41ee-b9ab-4f0a0e4089c8', '5d883c03-bafb-4beb-aeef-881618723f43']
-  };
-  const b = { ...a, djIds: [...a.djIds].reverse() };
+test('relation fingerprint is order independent', async () => {
+  const ids = ['63beb14c-e453-4684-9dce-a77d9af478b8', '2dc8f259-d5a6-4390-9b47-cf82c2d8be6c'];
 
-  expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
+  expect(await relationFingerprint(ids)).toBe(await relationFingerprint([...ids].reverse()));
+});
+
+test('relation fingerprint matches the expected hashes', async () => {
+  expect(await relationFingerprint([])).toBe(
+    '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
+  );
+  expect(await relationFingerprint(['c11e083e-773d-43fe-be2a-162310928c01'])).toBe(
+    '9a5c1fa62b327daef205fa86424970006d3fdd934a0c39a45458d9ab56f9ff70'
+  );
+});
+
+test('relation fingerprint changes with membership', async () => {
+  const empty = await relationFingerprint([]);
+  const one = await relationFingerprint(['63beb14c-e453-4684-9dce-a77d9af478b8']);
+  const two = await relationFingerprint([
+    '63beb14c-e453-4684-9dce-a77d9af478b8',
+    '2dc8f259-d5a6-4390-9b47-cf82c2d8be6c'
+  ]);
+
+  expect(empty).not.toBe(one);
+  expect(one).not.toBe(two);
 });
 
 test('plannedBroadcast presence affects the fingerprint', async () => {
@@ -125,4 +142,8 @@ test('changing the queue changes the fingerprint', async () => {
 
 test('fingerprint is a 64-character lowercase hex string', async () => {
   expect(await playlistFingerprint(validPlaylist)).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test('fingerprint matches the example fingerprint', async () => {
+  expect(await playlistFingerprint(validPlaylist)).toBe(validPlaylistLocal.fingerprint);
 });
