@@ -143,6 +143,7 @@
     const newPlaylist = {
       ...playlist,
       id: newPlaylistId,
+      name: `${playlist.name} copy`,
       syncEnabled: false,
       lastSyncFingerprint: null
     };
