@@ -7,6 +7,8 @@ export const PlaylistLocalSchema = z.object({
 
   id: z.uuid(),
 
+  public: z.boolean(),
+
   createdAt: z.number(),
   lastModifiedAt: z.number(),
 

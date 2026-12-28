@@ -41,7 +41,6 @@ export const validPlaylist: Playlist = {
   name: 'Test Playlist',
   slug: 'test-playlist',
   description: 'A test playlist',
-  public: true,
   plannedBroadcast: {
     start: 1234567890,
     stationId: 'c2cb2819-6a7f-43ca-9ebe-8e38781bf079',
@@ -54,6 +53,7 @@ export const validPlaylist: Playlist = {
 export const validPlaylistLocal: PlaylistLocal = {
   ...validPlaylist,
   id: '416556a8-98b0-4ffc-9b5f-62cc591c37ad',
+  public: true,
   createdAt: 1234567890,
   lastModifiedAt: 1234567890,
   syncEnabled: false,

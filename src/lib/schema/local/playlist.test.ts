@@ -34,6 +34,12 @@ test('plannedBroadcast is required but nullable', () => {
   expect(PlaylistLocalSchema.safeParse(withoutPlannedBroadcast).success).toBe(false);
 });
 
+test('public is required', () => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { public: _, ...withoutPublic } = validPlaylistLocal;
+  expect(PlaylistLocalSchema.safeParse(withoutPublic).success).toBe(false);
+});
+
 test('invalid showId UUID fails validation', () => {
   const invalidPlaylist = { ...validPlaylistLocal, showIds: ['not-a-uuid'] };
   expect(PlaylistLocalSchema.safeParse(invalidPlaylist).success).toBe(false);

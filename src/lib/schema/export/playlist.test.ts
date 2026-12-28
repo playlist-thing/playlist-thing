@@ -30,6 +30,7 @@ test('local-only fields and relations are dropped from exported data', () => {
   if (!result.success) return;
 
   expect('id' in result.data).toBe(false);
+  expect('public' in result.data).toBe(false);
   expect('showIds' in result.data).toBe(false);
   expect('djIds' in result.data).toBe(false);
 });

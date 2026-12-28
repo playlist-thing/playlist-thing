@@ -67,7 +67,6 @@
       name: $state.snapshot(name),
       slug: $state.snapshot(slug),
       description: $state.snapshot(description),
-      public: $state.snapshot(isPublic),
       plannedBroadcast: $state.snapshot(plannedBroadcast),
 
       items: $state.snapshot(items),
@@ -80,6 +79,7 @@
   const debouncedSnapshot = new Debounced(
     () => ({
       ...snapshot(),
+      public: $state.snapshot(isPublic),
       showIds: $state.snapshot(showIds),
       djIds: $state.snapshot(djIds),
       readonly: $state.snapshot(readonly)

@@ -31,7 +31,9 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-function normalize(playlist: Playlist) {
+type FingerprintablePlaylist = Playlist & { public: boolean };
+
+function normalize(playlist: FingerprintablePlaylist) {
   return {
     name: playlist.name,
     slug: playlist.slug,
@@ -64,10 +66,11 @@ async function sha256Hex(input: string): Promise<string> {
  *
  * Local and remote can compute this over their own copy and compare the
  * results to check whether they are in sync. It is a pure function of the
- * content: local-only fields are excluded, as are the show and DJ relation
- * sets (use {@link relationFingerprint} for those).
+ * content: the public flag is included, while other local-only fields are
+ * excluded, as are the show and DJ relation sets (use
+ * {@link relationFingerprint} for those).
  */
-export async function playlistFingerprint(playlist: Playlist): Promise<string> {
+export async function playlistFingerprint(playlist: FingerprintablePlaylist): Promise<string> {
   return sha256Hex(JSON.stringify(canonicalize(normalize(playlist))));
 }
 

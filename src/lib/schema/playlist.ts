@@ -122,7 +122,6 @@ export const PlaylistSchema = z.object({
   name: z.string(),
   slug: z.string(),
   description: z.string(),
-  public: z.boolean(),
   plannedBroadcast: PlannedBroadcastSchema.nullable(),
 
   items: z.array(PlaylistItemSchema),
@@ -156,7 +155,6 @@ export const emptyPlaylist: Playlist = {
   name: '',
   slug: '',
   description: '',
-  public: false,
   plannedBroadcast: null,
 
   items: [],

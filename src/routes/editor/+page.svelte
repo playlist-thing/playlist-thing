@@ -130,8 +130,9 @@
       const playlistId = crypto.randomUUID();
       const now = Date.now();
 
-      const importedPlaylist: Playlist = {
+      const importedPlaylist: Playlist & { public: boolean } = {
         ...result.data,
+        public: false,
         items: withFreshIds(result.data.items),
         queue: withFreshIds(result.data.queue)
       };

@@ -3,29 +3,31 @@ import { expect, test } from 'vitest';
 import { playlistFingerprint, relationFingerprint } from './fingerprint';
 import { validPlaylist, validPlaylistLocal, validSong, validSongMetadata } from './examples';
 
+const playlistWithPublic = { ...validPlaylist, public: validPlaylistLocal.public };
+
 test('identical content produces the same fingerprint', async () => {
-  const clone = structuredClone(validPlaylist);
-  expect(await playlistFingerprint(validPlaylist)).toBe(await playlistFingerprint(clone));
+  const clone = structuredClone(playlistWithPublic);
+  expect(await playlistFingerprint(playlistWithPublic)).toBe(await playlistFingerprint(clone));
 });
 
 test('local-only fields do not affect the fingerprint', async () => {
-  expect(await playlistFingerprint(validPlaylist)).toBe(
+  expect(await playlistFingerprint(playlistWithPublic)).toBe(
     await playlistFingerprint(validPlaylistLocal)
   );
 });
 
 test('item ids affect the fingerprint', async () => {
   const withOtherIds = {
-    ...validPlaylist,
-    items: validPlaylist.items.map((item) => ({ ...item, id: crypto.randomUUID() }))
+    ...playlistWithPublic,
+    items: playlistWithPublic.items.map((item) => ({ ...item, id: crypto.randomUUID() }))
   };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
     await playlistFingerprint(withOtherIds)
   );
 });
 
 test('queue item ids affect the fingerprint', async () => {
-  const playlist = { ...validPlaylist, queue: [validSong] };
+  const playlist = { ...playlistWithPublic, queue: [validSong] };
   const withOtherId = { ...playlist, queue: [{ ...validSong, id: crypto.randomUUID() }] };
   expect(await playlistFingerprint(playlist)).not.toBe(await playlistFingerprint(withOtherId));
 });
@@ -40,8 +42,8 @@ test('object key order does not affect the fingerprint', async () => {
     content: { ...validSongMetadata, attributes: { title: 'b', artist: 'a' } }
   };
 
-  const a = { ...validPlaylist, items: [itemA] };
-  const b = { ...validPlaylist, items: [itemB] };
+  const a = { ...playlistWithPublic, items: [itemA] };
+  const b = { ...playlistWithPublic, items: [itemB] };
 
   expect(await playlistFingerprint(a)).toBe(await playlistFingerprint(b));
 });
@@ -84,14 +86,14 @@ test('relation fingerprint changes with membership', async () => {
 });
 
 test('plannedBroadcast presence affects the fingerprint', async () => {
-  const withoutBroadcast = { ...validPlaylist, plannedBroadcast: null };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(
+  const withoutBroadcast = { ...playlistWithPublic, plannedBroadcast: null };
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
     await playlistFingerprint(withoutBroadcast)
   );
 });
 
 test('plannedBroadcast fields affect the fingerprint', async () => {
-  const plannedBroadcast = validPlaylist.plannedBroadcast!;
+  const plannedBroadcast = playlistWithPublic.plannedBroadcast!;
   const changedBroadcasts = [
     { ...plannedBroadcast, start: plannedBroadcast.start + 1 },
     { ...plannedBroadcast, stationId: null },
@@ -99,51 +101,65 @@ test('plannedBroadcast fields affect the fingerprint', async () => {
   ];
 
   for (const changedBroadcast of changedBroadcasts) {
-    const changed = { ...validPlaylist, plannedBroadcast: changedBroadcast };
-    expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+    const changed = { ...playlistWithPublic, plannedBroadcast: changedBroadcast };
+    expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+      await playlistFingerprint(changed)
+    );
   }
 });
 
 test('changing a top-level field changes the fingerprint', async () => {
-  const changed = { ...validPlaylist, name: 'Different Name' };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  const changed = { ...playlistWithPublic, name: 'Different Name' };
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+    await playlistFingerprint(changed)
+  );
 });
 
 test('changing the public flag changes the fingerprint', async () => {
-  const changed = { ...validPlaylist, public: !validPlaylist.public };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  const changed = { ...validPlaylistLocal, public: !validPlaylistLocal.public };
+  expect(await playlistFingerprint(validPlaylistLocal)).not.toBe(
+    await playlistFingerprint(changed)
+  );
 });
 
 test('reordering items changes the fingerprint', async () => {
-  const reordered = { ...validPlaylist, items: [...validPlaylist.items].reverse() };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(reordered));
+  const reordered = { ...playlistWithPublic, items: [...playlistWithPublic.items].reverse() };
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+    await playlistFingerprint(reordered)
+  );
 });
 
 test('changing item content changes the fingerprint', async () => {
   const changed = {
-    ...validPlaylist,
+    ...playlistWithPublic,
     items: [{ ...validSong, durationMs: validSong.durationMs + 1 }]
   };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+    await playlistFingerprint(changed)
+  );
 });
 
 test('changing an item start offset changes the fingerprint', async () => {
   const changed = {
-    ...validPlaylist,
+    ...playlistWithPublic,
     items: [{ ...validSong, startOffsetMs: 1500 }]
   };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+    await playlistFingerprint(changed)
+  );
 });
 
 test('changing the queue changes the fingerprint', async () => {
-  const changed = { ...validPlaylist, queue: [validSong] };
-  expect(await playlistFingerprint(validPlaylist)).not.toBe(await playlistFingerprint(changed));
+  const changed = { ...playlistWithPublic, queue: [validSong] };
+  expect(await playlistFingerprint(playlistWithPublic)).not.toBe(
+    await playlistFingerprint(changed)
+  );
 });
 
 test('fingerprint is a 64-character lowercase hex string', async () => {
-  expect(await playlistFingerprint(validPlaylist)).toMatch(/^[0-9a-f]{64}$/);
+  expect(await playlistFingerprint(playlistWithPublic)).toMatch(/^[0-9a-f]{64}$/);
 });
 
 test('fingerprint matches the example fingerprint', async () => {
-  expect(await playlistFingerprint(validPlaylist)).toBe(validPlaylistLocal.fingerprint);
+  expect(await playlistFingerprint(playlistWithPublic)).toBe(validPlaylistLocal.fingerprint);
 });

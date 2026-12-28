@@ -57,14 +57,18 @@
 
     const newPlaylistId = crypto.randomUUID();
     const now = Date.now();
+    const newPlaylist = {
+      ...emptyPlaylist,
+      public: false
+    };
 
     await db.add('playlists', {
-      ...emptyPlaylist,
+      ...newPlaylist,
       id: newPlaylistId,
       createdAt: now,
       lastModifiedAt: now,
       syncEnabled: false,
-      fingerprint: await playlistFingerprint(emptyPlaylist),
+      fingerprint: await playlistFingerprint(newPlaylist),
       lastSyncFingerprint: null,
       readonly: false,
       showIds: [],
@@ -100,8 +104,9 @@
     const exportedPlaylist = result.data;
 
     const now = Date.now();
-    const importedPlaylist: Playlist = {
+    const importedPlaylist: Playlist & { public: boolean } = {
       ...exportedPlaylist,
+      public: false,
       items: withFreshIds(exportedPlaylist.items),
       queue: withFreshIds(exportedPlaylist.queue)
     };
