@@ -126,15 +126,7 @@ export const PlaylistSchema = z.object({
   plannedBroadcast: PlannedBroadcastSchema.nullable(),
 
   items: z.array(PlaylistItemSchema),
-  queue: z.array(PlaylistItemSchema),
-
-  // M:N relationship
-  //
-  // usually just one show, except when this playlist is a collaboration between multiple shows
-  showIds: z.array(z.uuid()),
-
-  // M:N relationship
-  djIds: z.array(z.uuid())
+  queue: z.array(PlaylistItemSchema)
 });
 
 export type Playlist = z.infer<typeof PlaylistSchema>;
@@ -168,8 +160,5 @@ export const emptyPlaylist: Playlist = {
   plannedBroadcast: null,
 
   items: [],
-  queue: [],
-
-  showIds: [],
-  djIds: []
+  queue: []
 };

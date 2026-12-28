@@ -117,16 +117,6 @@ test('invalid playlist item tag fails validation', () => {
   expect(PlaylistItemSchema.safeParse(invalidItem).success).toBe(false);
 });
 
-test('invalid showId UUID fails validation', () => {
-  const invalidPlaylist = { ...validPlaylist, showIds: ['not-a-uuid'] };
-  expect(PlaylistSchema.safeParse(invalidPlaylist).success).toBe(false);
-});
-
-test('invalid djIds UUID fails validation', () => {
-  const invalidPlaylist = { ...validPlaylist, djIds: ['not-a-uuid'] };
-  expect(PlaylistSchema.safeParse(invalidPlaylist).success).toBe(false);
-});
-
 test('missing required fields fail validation', () => {
   expect(PlaylistSchema.safeParse({}).success).toBe(false);
 });

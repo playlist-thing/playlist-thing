@@ -23,6 +23,17 @@ test('stored playlist with id and timestamps passes validation', () => {
   expect(PlaylistExportSchema.safeParse(validPlaylistLocal).success).toBe(true);
 });
 
+test('local-only fields and relations are dropped from exported data', () => {
+  const result = PlaylistExportSchema.safeParse(validPlaylistLocal);
+
+  expect(result.success).toBe(true);
+  if (!result.success) return;
+
+  expect('id' in result.data).toBe(false);
+  expect('showIds' in result.data).toBe(false);
+  expect('djIds' in result.data).toBe(false);
+});
+
 test('an item id in imported data is dropped', () => {
   const legacySong = { ...validSong, id: 1 };
   const legacyPlaylist = { ...validPlaylist, items: [legacySong], queue: [] };

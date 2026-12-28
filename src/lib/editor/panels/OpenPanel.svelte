@@ -66,7 +66,9 @@
       syncEnabled: false,
       fingerprint: await playlistFingerprint(emptyPlaylist),
       lastSyncFingerprint: null,
-      readonly: false
+      readonly: false,
+      showIds: [],
+      djIds: []
     });
 
     openPlaylist(newPlaylistId);
@@ -112,7 +114,9 @@
       syncEnabled: false,
       fingerprint: await playlistFingerprint(importedPlaylist),
       lastSyncFingerprint: null,
-      readonly: false
+      readonly: false,
+      showIds: [],
+      djIds: []
     });
 
     openPlaylist(newPlaylistId);

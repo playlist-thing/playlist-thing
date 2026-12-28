@@ -33,3 +33,13 @@ test('plannedBroadcast is required but nullable', () => {
   const { plannedBroadcast, ...withoutPlannedBroadcast } = validPlaylistLocal;
   expect(PlaylistLocalSchema.safeParse(withoutPlannedBroadcast).success).toBe(false);
 });
+
+test('invalid showId UUID fails validation', () => {
+  const invalidPlaylist = { ...validPlaylistLocal, showIds: ['not-a-uuid'] };
+  expect(PlaylistLocalSchema.safeParse(invalidPlaylist).success).toBe(false);
+});
+
+test('invalid djIds UUID fails validation', () => {
+  const invalidPlaylist = { ...validPlaylistLocal, djIds: ['not-a-uuid'] };
+  expect(PlaylistLocalSchema.safeParse(invalidPlaylist).success).toBe(false);
+});

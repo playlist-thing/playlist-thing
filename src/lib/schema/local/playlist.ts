@@ -18,7 +18,15 @@ export const PlaylistLocalSchema = z.object({
   // null == never synced
   lastSyncFingerprint: z.string().nullable().default(null),
 
-  readonly: z.boolean().default(false)
+  readonly: z.boolean().default(false),
+
+  // M:N relationship
+  //
+  // usually just one show, except when this playlist is a collaboration between multiple shows
+  showIds: z.array(z.uuid()),
+
+  // M:N relationship
+  djIds: z.array(z.uuid())
 });
 
 export type PlaylistLocal = z.infer<typeof PlaylistLocalSchema>;

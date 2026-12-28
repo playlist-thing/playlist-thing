@@ -48,9 +48,7 @@ export const validPlaylist: Playlist = {
     durationMs: defaultBroadcastDurationMs
   },
   items: [validSong, validAirBreak],
-  queue: [],
-  showIds: ['c11e083e-773d-43fe-be2a-162310928c01'],
-  djIds: ['6ceea514-1b68-41ee-b9ab-4f0a0e4089c8']
+  queue: []
 };
 
 export const validPlaylistLocal: PlaylistLocal = {
@@ -61,7 +59,9 @@ export const validPlaylistLocal: PlaylistLocal = {
   syncEnabled: false,
   fingerprint: 'f49df2534ef3a4397bb5c142bc5f6974ab8e4627945e912956c02294c0a106eb',
   lastSyncFingerprint: null,
-  readonly: false
+  readonly: false,
+  showIds: ['c11e083e-773d-43fe-be2a-162310928c01'],
+  djIds: ['6ceea514-1b68-41ee-b9ab-4f0a0e4089c8']
 };
 
 export const validShow: Show = {

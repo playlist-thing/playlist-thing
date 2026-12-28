@@ -71,17 +71,19 @@
       plannedBroadcast: $state.snapshot(plannedBroadcast),
 
       items: $state.snapshot(items),
-      queue: $state.snapshot(queue),
-
-      showIds: $state.snapshot(showIds),
-      djIds: $state.snapshot(djIds)
+      queue: $state.snapshot(queue)
     };
 
     return playlistSnapshot;
   }
 
   const debouncedSnapshot = new Debounced(
-    () => ({ ...snapshot(), readonly: $state.snapshot(readonly) }),
+    () => ({
+      ...snapshot(),
+      showIds: $state.snapshot(showIds),
+      djIds: $state.snapshot(djIds),
+      readonly: $state.snapshot(readonly)
+    }),
     1000
   );
 

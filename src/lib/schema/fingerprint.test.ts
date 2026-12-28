@@ -48,12 +48,12 @@ test('object key order does not affect the fingerprint', async () => {
 
 test('relations do not affect the playlist fingerprint', async () => {
   const changed = {
-    ...validPlaylist,
+    ...validPlaylistLocal,
     showIds: ['63beb14c-e453-4684-9dce-a77d9af478b8', '2dc8f259-d5a6-4390-9b47-cf82c2d8be6c'],
     djIds: []
   };
 
-  expect(await playlistFingerprint(validPlaylist)).toBe(await playlistFingerprint(changed));
+  expect(await playlistFingerprint(validPlaylistLocal)).toBe(await playlistFingerprint(changed));
 });
 
 test('relation fingerprint is order independent', async () => {

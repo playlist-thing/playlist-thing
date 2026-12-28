@@ -144,7 +144,9 @@
         syncEnabled: false,
         fingerprint: await playlistFingerprint(importedPlaylist),
         lastSyncFingerprint: null,
-        readonly: false
+        readonly: false,
+        showIds: [],
+        djIds: []
       });
 
       return playlistId;
