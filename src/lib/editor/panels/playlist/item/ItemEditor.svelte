@@ -21,6 +21,7 @@
     urlFromAppleMusicId
   } from '#lib/editor/external/appleMusic.js';
   import { validBandcampUrl } from '#lib/editor/external/bandcamp.js';
+  import { untrack } from 'svelte';
   import { TextareaAutosize } from 'runed';
 
   interface Props {
@@ -37,14 +38,37 @@
   let internalNotesTextarea: HTMLTextAreaElement | undefined = $state();
   let publicNotesTextarea: HTMLTextAreaElement | undefined = $state();
 
-  new TextareaAutosize({
+  const internalNotesAutosize = new TextareaAutosize({
     element: () => internalNotesTextarea,
     input: () => item.internalNotes
   });
 
-  new TextareaAutosize({
+  const publicNotesAutosize = new TextareaAutosize({
     element: () => publicNotesTextarea,
     input: () => item.publicNotes
+  });
+
+  // TextareaAutosize remembers the last applied height and skips updating a new
+  // element when the computed height is unchanged (for example after switching
+  // tabs remounts the textareas). Reset that state whenever the element changes.
+  $effect(() => {
+    if (internalNotesTextarea) {
+      untrack(() => {
+        internalNotesAutosize.textareaHeight = 0;
+        internalNotesAutosize.textareaOldWidth = 0;
+        internalNotesAutosize.triggerResize();
+      });
+    }
+  });
+
+  $effect(() => {
+    if (publicNotesTextarea) {
+      untrack(() => {
+        publicNotesAutosize.textareaHeight = 0;
+        publicNotesAutosize.textareaOldWidth = 0;
+        publicNotesAutosize.triggerResize();
+      });
+    }
   });
 
   // Song and background music share the same metadata fields.
