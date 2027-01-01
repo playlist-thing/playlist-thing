@@ -17,7 +17,7 @@
     "@fontsource-variable/work-sans": "^5.3.0",
     "@sveltejs/adapter-node": "^6.0.6",
     "@sveltejs/kit": "^3.5.0",
-    "@sveltejs/load-config": "^0.2.2",
+    "@sveltejs/load-config": "^0.2.4",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.11",
     "@types/slug": "^5.0.9",
