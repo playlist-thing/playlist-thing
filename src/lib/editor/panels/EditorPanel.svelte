@@ -41,7 +41,13 @@
 </script>
 
 {#if playlistId === null}
-  <OpenPanel {openPlaylist} playlistPath={playlistPathFor} {currentlyOpenPlaylistIds} />
+  <OpenPanel
+    {openPlaylist}
+    playlistPath={playlistPathFor}
+    {currentlyOpenPlaylistIds}
+    showMyPlaylistsLink
+    maxPlaylists={5}
+  />
 {:else}
   {#key playlistId}
     <PlaylistPanel {playlistId} {closePlaylist} />

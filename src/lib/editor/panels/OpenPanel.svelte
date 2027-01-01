@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { openDatabase } from '#lib/db.js';
   import { emptyPlaylist, type Playlist } from '#lib/schema/playlist.js';
   import type { PlaylistLocal } from '#lib/schema/local/playlist.js';
@@ -14,9 +15,17 @@
     openPlaylist: (playlistId: string) => void;
     playlistPath: (playlistId: string) => PlaylistPath;
     currentlyOpenPlaylistIds: (string | null | undefined)[];
+    showMyPlaylistsLink?: boolean;
+    maxPlaylists?: number;
   }
 
-  let { openPlaylist, playlistPath, currentlyOpenPlaylistIds }: Props = $props();
+  let {
+    openPlaylist,
+    playlistPath,
+    currentlyOpenPlaylistIds,
+    showMyPlaylistsLink = false,
+    maxPlaylists
+  }: Props = $props();
 
   let localPlaylists: Promise<PlaylistLocal[]> = $state(new Promise(() => {}));
 
@@ -248,7 +257,7 @@
         </div>
 
         <ol class="playlist-list">
-          {#each playlists as playlist (playlist.id)}
+          {#each playlists.slice(0, maxPlaylists) as playlist (playlist.id)}
             <PlaylistListItem
               {playlist}
               path={playlistPath(playlist.id)}
@@ -262,6 +271,15 @@
         <i>No playlists yet</i>
       {/if}
     {/await}
+
+    {#if showMyPlaylistsLink}
+      <div class="view-all-playlists">
+        <a class="button" href={resolve('/my/playlists')}>
+          <i class="bi-list-ul" aria-hidden="true"></i>
+          View all playlists
+        </a>
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -281,6 +299,10 @@
 
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  .view-all-playlists {
+    margin-top: 16px;
   }
 
   .playlist-list {
