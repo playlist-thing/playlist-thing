@@ -37,12 +37,23 @@
       aria-disabled={playlistNotOpenable}
     >
       <span class="row">
-        <span>
-          {#if playlist.name}
-            {playlist.name}
-          {:else}
-            <i>Untitled playlist</i>
-          {/if}
+        <span class="row-left">
+          <span>
+            {#if playlist.name}
+              {playlist.name}
+            {:else}
+              <i>Untitled playlist</i>
+            {/if}
+          </span>
+
+          <span class="playlist-list-item-details">
+            <i class="bi-calendar" aria-hidden="true"></i>
+            {#if playlist.plannedBroadcast}
+              {formatDateTime(playlist.plannedBroadcast.start, $timeZone)}
+            {:else}
+              <i>No planned broadcast</i>
+            {/if}
+          </span>
         </span>
 
         <span class="date">
@@ -85,6 +96,7 @@
   .row {
     display: flex;
     justify-content: space-between;
+    align-items: center;
 
     width: 100%;
 
@@ -92,5 +104,16 @@
     padding-right: 4px;
     padding-top: 6px;
     padding-bottom: 6px;
+  }
+
+  .row-left {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+  }
+
+  .playlist-list-item-details {
+    font-size: 0.9em;
   }
 </style>
